@@ -102,3 +102,28 @@ GEN.calc=()=>{const r=Math.random();return r<0.07?stomachBloodQ():r<0.17?pick([m
 GEN.titrate=()=>Math.random()<0.08?citricQ():titrateQ();
 GEN.buffer=()=>Math.random()<0.3?caseQ():bufferQ();
 const _topicQ=topicQ;topicQ=function(t){if(t==='buf'&&Math.random()<0.3){const q=caseQ();q.topic='buf';q.lab=null;q.task=null;return q}if(t==='tit'&&Math.random()<0.15){const q=citricQ();q.topic='tit';return q}return _topicQ(t)};
+/* ---------- question codes for Dr. Dan's class report (games/stats.html, "Questions to check") ----------
+ item: a fixed bank question → bank + a short slug of its stored prompt; a generated question → mode.template (never its random numbers).
+ Fixed multiple choice (same stem and choices every time) sends pick/key in the stored choice order and ver = a wording fingerprint.
+ Everything else sends outcome buckets (key 0, ver 'out1'): pick 0 right on the first try · 1 wrong · 2 sig figs / decimal places only · 3 shown without a try. */
+const Q_BANKS=[['props',PROPS],['phi',PH_IDEAS],['arr',ARR_IDEAS],['tit',TIT_IDEAS],['bi',BUF_IDEAS],['case',CASES]];
+const qSlug=(s,n=40)=>String(s).replace(/<[^>]*>/g,' ').normalize('NFKD').toLowerCase().replace(/[^a-z0-9+]+/g,'-').replace(/^-+/,'').slice(0,n).replace(/-+$/,'');
+const qBank=(p,n)=>{const f=qSlug(p,999);return f.length<=n?f:f.slice(0,n-8).replace(/-+$/,'')+'-'+f.slice(-7).replace(/^-+/,'')};/* start + end of the prompt, so two prompts that begin alike stay apart */
+const qBold=q=>qSlug((String(q.prompt).match(/<b>(.*?)<\/b>/)||[])[1]||'',24);
+function qver(stem,choices){let h=2166136261>>>0;const t=String(stem)+'|'+choices.join('|');for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
+/* template codes; a function gets the question (for codes that name a fixed bank entry). Q_FIXED: same stem and choices every time → scheme A */
+const Q_TEMPLATES={classifyQ:q=>'id.classify.'+qBold(q),familyQ:q=>'id.family.'+qBold(q),strongPickQ:q=>/strong acid/.test(q.prompt)?'id.strongPick.acid':'id.strongPick.base',beakerQ:'id.beaker',ionConcQ:'id.ionConc',
+ phColorQ:'ph.indicatorColor',pOHLabQ:'ph.pOHLab',ratioLabQ:'ph.ratioLab',pinkLabQ:'ph.pinkLab',bloodLabQ:'ph.bloodLab',waterLabQ:'ph.waterLab',concClassQ:'ph.concClass',
+ cabbageColorQ:'ph.cabbageColor',cabbageMatchQ:'ph.cabbageMatch',massPHQ:'ph.massPH',excessPHQ:'ph.excessPH',stomachBloodQ:'calc.stomachBlood',bloodCalcQ:'calc.bloodPH',
+ labelQ:'pairs.label',conjQ:q=>/conjugate base/.test(q.prompt)?'pairs.conj.base':'pairs.conj.acid',arrEqQ:q=>/Arrhenius acid/.test(q.prompt)?'pairs.arrEq.acid':'pairs.arrEq.base',pairPickQ:'pairs.pairPick',defsQ:'pairs.defs',
+ titLabQ:'tit.lab',titCalcQ:'tit.calc',neutQ:'tit.neut',metalQ:'tit.metal',massTitQ:'tit.massTit',citricQ:'tit.citric',
+ bufCompareQ:'buf.compare',bufPartQ:'buf.part',bufCapQ:'buf.capacity',bufBloodQ:'buf.bloodLab',isBufferQ:'buf.isBuffer',abgQ:'buf.abg'};
+const Q_FIXED=new Set(['classifyQ','familyQ','pinkLabQ','bloodLabQ','waterLabQ','bufBloodQ']);
+Object.keys(Q_TEMPLATES).forEach(n=>{try{const f=globalThis[n],c=Q_TEMPLATES[n];if(typeof f!=='function')return;
+ globalThis[n]=function(){const q=f.apply(this,arguments);try{if(q&&!q.item){q.item=typeof c==='function'?c(q):c;if(Q_FIXED.has(n))q.qfix=1}}catch(e){}return q}}catch(e){}});
+/* what the ddTrack call adds: ok = counted right; how 'shown' = Show Answer; sel = the chosen option text (multiple choice) */
+function qItem(q,ok,how,sel){try{let item=q.item,fixed=!!q.qfix;
+ if(q.type==='mc'&&q.choices)for(const [b,L] of Q_BANKS){const e=L.find(e=>e.c===q.choices);if(e){item=b+'.'+qBank(e.p,39-b.length);fixed=true;break}}
+ item=String(item||'other').slice(0,40);
+ if(fixed&&q.type==='mc'){const ch=q.choices.map(c=>c[0]),p=how==='shown'?-1:ch.indexOf(sel);return {item,pick:p>=0?p:'',key:q.choices.findIndex(c=>c[1]),ver:qver(q.prompt,ch)}}
+ return {item,pick:q.fmt1?2:ok?0:how==='shown'?3:1,key:0,ver:'out1'}}catch(e){return {}}}

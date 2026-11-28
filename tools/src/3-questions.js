@@ -123,7 +123,7 @@ function calcQ(kind){kind=kind||pick(['pHH','pHH','pOHOH','Hfrom','HfrompOH','OH
   q=logQ({topic:'phc',prompt:`What is the pH of ${sci(c,s)} M ${b[0]}(aq)?`,answer:a,dp:s,video:'stoich',hint:`${b[0]} is a strong base${n===2?' and each unit releases <b>2</b> OH⁻':''}. Find [OH⁻], then pOH, then pH = 14.00 − pOH.`,
    why:`[OH⁻] = ${n===2?'2 × ':''}${sci(c,s)} = ${sci(n*c,s)} M; pOH = ${poh.toFixed(s)}; pH = 14.00 − ${poh.toFixed(s)} = <b>${a.toFixed(s)}</b>.`,
    slips:[[poh,'That is the pOH. Finish with pH = 14.00 − pOH.'],...(n===2?[[14+Math.log10(c),`Each ${b[0]} releases 2 OH⁻, so [OH⁻] = 2 × ${sci(c,s)} M.`]]:[]),[-Math.log10(c),'A base gives OH⁻, not H⁺: start with pOH = −log[OH⁻].']]})}
- return q}
+ q.item='calc.'+kind;return q}
 function bloodCalcQ(){const p=pick([7.20,7.25,7.30,7.32,7.48,7.50,7.55,7.60,7.38,7.42]),h=Number((10**-p).toPrecision(3)),pp=pHof(h),d=pp<7.35?'acidosis':pp>7.45?'alkalosis':'normal';
  const pr=pp.toFixed(3),mir=(14-pp).toFixed(3),D={acidosis:'acidosis (too acidic)',alkalosis:'alkalosis (too basic)',normal:'normal'};const other=d==='normal'?'acidosis':'normal',other2=d==='alkalosis'?'acidosis':'alkalosis';
  return mc({topic:'phc',video:'ph',prompt:`A patient's blood has [H₃O⁺] = ${sci(h,3)} M. What is the pH, and is it acidosis, alkalosis, or normal? (Normal arterial blood: 7.35–7.45.)`,hint:'pH = −log[H₃O⁺] (3 sig figs → 3 decimal places). Below 7.35 = acidosis; above 7.45 = alkalosis.',
