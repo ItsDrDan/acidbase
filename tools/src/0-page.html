@@ -17,6 +17,7 @@ button,.opt,.chip,.mode,summary{-webkit-user-select:none;user-select:none;-webki
 .hero h1 .a{color:#e0675a}.hero h1 .b{background:linear-gradient(90deg,#d0709f,#2f8fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .subtitle{margin:0;color:var(--muted);font-size:15.5px}
 .logo{width:190px;flex:0 0 190px}
+.howto-row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.howto-row>details.howto{flex:1;min-width:0;margin:0}.howto-row #tourSlot .ddtour-btn{min-height:56px;margin-top:0}
 details.howto{margin:10px 0;border:2px solid #9fb6e8;border-bottom-width:5px;border-radius:18px;background:linear-gradient(120deg,#f7f3ff,#eef7ff)}
 details.howto>summary{list-style:none;cursor:pointer;padding:12px 18px;font-weight:900;font-size:18px;min-height:48px;display:flex;justify-content:space-between;align-items:center}
 details.howto>summary::-webkit-details-marker{display:none}
@@ -139,6 +140,7 @@ select.chip{padding-right:8px;max-width:100%}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 </head><body>
@@ -152,11 +154,11 @@ select.chip{padding-right:8px;max-width:100%}
 <div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt="" width="200" height="121" style="width:100%;height:auto;display:block"></div>
 </header>
 <main id="main">
-<details class="howto"><summary>📘 How to use this game</summary><ul>
+<div class="howto-row"><details class="howto"><summary>📘 How to use this game</summary><ul>
  <li><b>Pick a mode</b> below. Start with 🔍 Acid or Base?, then try the labs.</li>
  <li>Gold boxes say <b>👉 what to do in the lab</b>. Do it, then answer.</li>
  <li>Typed answers: pH gets as many <b>decimal places</b> as the concentration has sig figs. Type 2.4E-5 for 2.4 × 10⁻⁵.</li>
- <li><b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point. <b>🎯 Skill Check</b> ends with a study plan.</li></ul></details>
+ <li><b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point. <b>🎯 Skill Check</b> ends with a study plan.</li></ul></details><div id="tourSlot"></div></div>
 <nav class="modes" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
 <section class="card" id="practice">
