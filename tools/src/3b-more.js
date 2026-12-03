@@ -64,14 +64,14 @@ function cabbageMatchQ(){const p=rnd(4,24)/2,ps=[p,...shuf([2,3,4,5,6,7,8,9,10,1
   html:`<div class="cabrow"><div class="cabtube" style="background:${cabbage(p)}" role="img" aria-label="Unknown tube, ${cabName(p).toLowerCase()} color"></div><div class="cabstd">${[2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${sw(x)}<small>${x}</small></span>`).join('')}</div></div>`,hint:'Find the standard with the closest color; if it is between two, use the half step.',
   choices:ps.map(x=>[x.toFixed(1),x===p,x===p?`The tube's ${cabName(p).toLowerCase()} color matches pH ${p.toFixed(1)} on the standards.`:`A pH ${x.toFixed(1)} tube would be ${cabName(x).toLowerCase()}, not ${cabName(p).toLowerCase()}.`])})}
 /* post-lab style: grams of strong acid or base in a solution → pH */
-const SA_MM={'HCl':36.46,'HNO₃':63.02,'HBr':80.91},SB_MM={NaOH:40.00,KOH:56.11,'Ca(OH)₂':74.10,'Sr(OH)₂':121.64,'Ba(OH)₂':171.36};
+const SA_MM={'HCl':36.46,'HNO₃':63.02,'HBr':80.91},SB_MM={NaOH:40.00,KOH:56.11,'Ca(OH)₂':74.10,'Sr(OH)₂':121.64,'Ba(OH)₂':171.35};
 function massPHQ(){const acid=Math.random()<0.5,f=pick(Object.keys(acid?SA_MM:SB_MM)),MM=(acid?SA_MM:SB_MM)[f],n=/\(OH\)₂/.test(f)?2:1,V=pick([0.250,0.500,0.750,1.00]),g=Number((rnd(100,600)/100).toFixed(2)),mol=g/MM,C=mol/V*n,a=acid?-Math.log10(C):14+Math.log10(C);
  return {type:'num',kind:'log',dp:3,topic:'phc',video:'stoich',prompt:`${LAB12}What is the pH of ${g.toFixed(2)} g ${f} dissolved in ${V.toFixed(3)} L of total solution?`,html:`<div class="givens"><span>Molar mass ${f} = ${MM.toFixed(2)} g/mol</span></div>`,answer:a,
   hint:`grams → mol (÷ ${MM.toFixed(2)}) → M (÷ ${V.toFixed(3)} L) → ${acid?'[H⁺] (strong acid, 1 : 1)':`[OH⁻] (strong base${n===2?', × 2 OH⁻':''})`} → ${acid?'pH = −log[H⁺]':'pOH, then pH = 14.00 − pOH'}. Three sig figs → 3 decimal places.`,
   why:`${g.toFixed(2)} g ÷ ${MM.toFixed(2)} g/mol = ${nf(mol,3)} mol ÷ ${V.toFixed(3)} L = ${nf(mol/V,3)} M ${f}. ${acid?`[H⁺] = ${nf(C,3)} M → pH = <b>${a.toFixed(3)}</b>.`:`[OH⁻] = ${n===2?'2 × ':''}${nf(mol/V,3)} = ${nf(C,3)} M → pOH = ${(14-a).toFixed(3)} → pH = <b>${a.toFixed(3)}</b>.`}`,
   slips:[[acid?14+Math.log10(C):-Math.log10(C),acid?'An acid gives H⁺: pH = −log[H⁺] directly.':'That is the pOH. Finish with pH = 14.00 − pOH.'],...(n===2?[[14+Math.log10(C/2),`Each ${f} gives 2 OH⁻: double the molarity.`]]:[]),[acid?-Math.log10(g/V):14+Math.log10(g/V),'Change grams to moles first, using the molar mass.']]}}
 /* post-lab 2c style: HCl + Sr(OH)₂ (or Ba(OH)₂) mixed; find the pH from the excess */
-function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.64],['Ba(OH)₂',171.36],['Ca(OH)₂',74.10]]);let ga,gb,nH,nOH;
+function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.64],['Ba(OH)₂',171.35],['Ca(OH)₂',74.10]]);let ga,gb,nH,nOH;
  for(let k=0;k<40;k++){ga=Number((rnd(100,300)/100).toFixed(2));gb=Number((rnd(150,600)/100).toFixed(2));nH=ga/36.46;nOH=2*gb/MMb;if(Math.abs(nH-nOH)/Math.max(nH,nOH)>0.15)break}
  const V=pick([0.500,0.700,1.00]),ex=Math.abs(nH-nOH)/V,acidLeft=nH>nOH,a=acidLeft?-Math.log10(ex):14+Math.log10(ex);
  return {type:'num',kind:'log',dp:3,topic:'neut',video:'stoich',prompt:`${LAB12}${ga.toFixed(2)} g HCl and ${gb.toFixed(2)} g ${bf} are mixed in ${V.toFixed(3)} L of total solution. What is the pH?`,
