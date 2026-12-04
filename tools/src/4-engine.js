@@ -156,5 +156,4 @@ if(window.ddTour)ddTour.init({id:'acidbase',button:'#tourSlot',isNew:()=>!J.xp&&
  ['#taskBox','In a lab, this box says <b>👉 what to do in the lab</b>. Do it first, then answer.'],
  ['.btnrow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.'],
  ['#refPanel','<b>🧠 Reference</b>: strong acids and bases, the pH four corners, and buffers. Tap to open it.'],
- ['#journey','<b>🧭 Chemistry Journey</b>: your XP, level, and badges. Progress saves on this device.'],
- ['#videoPanel','<b>🎥 Learn with Dr. Dan</b>: short videos matched to the question you are on.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
+ ['#journey','<b>🌟 Chemistry Journey</b>: your XP, level, and badges. Progress saves on this device.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
