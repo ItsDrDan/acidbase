@@ -149,9 +149,9 @@ const FEATURE={id:()=>beakerQ(),ph:()=>pick([phColorQ,pOHLabQ,ratioLabQ,pinkLabQ
 (()=>{const row=document.querySelector('.btnrow');if(!row||!('IntersectionObserver' in window))return;let vis=false;const apply=()=>{const f=document.querySelector('.ddfb-float');if(f)f.classList.toggle('eq-hide',vis)};
  new IntersectionObserver(es=>{vis=es[0].isIntersecting;apply()}).observe(row);new MutationObserver(apply).observe(document.body,{childList:true})})();
 buildModes();renderJ();next();
-/* first-time tour (games/brand/tour.v1.js): once per device for a new student; never over a ?mode= or ?prelab= deep link (textbook boxes); 🧭 Tour replays it */
+/* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a ?mode= or ?prelab= deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'acidbase',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!J.bestQuiz,auto:()=>{const P=new URLSearchParams(location.search);return !P.get('mode')&&!P.get('prelab')},steps:()=>[
- ['#modes','All the modes. New? Start with <b>🔍 Acid or Base?</b>, then try the labs. Tap a mode to switch any time.'],
+ ['#modes','All the modes. New? Start with <b>Acid or Base?</b>, then try the labs. Tap a mode to switch any time.'],
  ['#qArea','Your question is here. Read it, then pick or type your answer.'],
  ['#taskBox','In a lab, this box says <b>👉 what to do in the lab</b>. Do it first, then answer.'],
  ['.btnrow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.'],
