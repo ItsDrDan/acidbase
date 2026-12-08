@@ -15,6 +15,7 @@ Study game for CHEM 3A, built from Dr. Dan's Lecture 26 (Acids and Bases) and Le
 - v1.3.2: lab buttons (buret, Buffer Lab acid/base) no longer add twice on phones when the browser's follow-up click arrives late, as it can inside a textbook frame on a busy iPhone; each touch now cancels exactly one follow-up click.
 - First-time tour (🧭 Tour button replays it): shared `games/brand/tour.v1.js`, once per device for a new student, never over a `?mode=` or `?prelab=` deep link.
 - v1.3.3: the tour runs on the shared `games/brand/tour.v2.js` (the card stays on screen in Canvas and sits above tall parts on phones). The first tip says **Acid or Base?** without the 🔍, since the button shows a picture.
+- v1.3.4: Next and Check keep the question on screen (also inside Canvas).
 - Every multiple-choice question explains the right answer and each wrong choice. Hints link to Dr. Dan's videos at the matching moment (timestamps found in `games/data/transcripts.json`).
 - Deep links: `?mode=id|ph|calc|pairs|titrate|buffer|quiz`, and `?prelab=12a` (EXP 12a pre-lab items only).
 - Source: edit `tools/src/0-page.html` (page and styles), `1-data.js` (chemistry data, pH math), `2-labs.js` (the four labs), `3-questions.js` (question generators), `3b-more.js` (patient cases, EXP 12a/12b items, proton-transfer pictures), `4-engine.js` (practice card, XP, badges, Skill Check), then `node tools/build.js` to rebuild `index.html`.
