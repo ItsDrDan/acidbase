@@ -29,8 +29,33 @@ function log(ok,how){if(state.logged)return;state.logged=true;try{window.ddTrack
 const qFmt=q=>{try{if(!state.logged)q.fmt1=1}catch(e){}};/* first slip was sig figs / decimal places only → question code outcome 2 */
 /* Learn → Practice → Test yourself (button standard, 2026-12-08); ids and ?mode= keys unchanged */
 const MODE_GROUPS=[['Learn',['id','ph']],['Practice',['calc','pairs','titrate','buffer']],['Test yourself',['quiz']]];
-function buildModes(){const fresh=!J.xp&&!J.correct&&!J.bestQuiz;$('modes').innerHTML=MODE_GROUPS.map(([g,ids],gi)=>`<h3 class="dd-group"><i>${gi+1}</i>${g}</h3>`+ids.map(id=>MODES.find(m=>m.id===id)).map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}"><span class="ic art" aria-hidden="true"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span><b>${m.title}${fresh&&m.id==='id'?'<span class="dd-start">Start here</span>':''}</b><small>${m.short}</small></button>`).join('')).join('');
- $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
+/* 🧪 Lab Benches (2026-12-09): the CHEM 3A lab practical's own hands-on stations (ItsDrDan/labpractical ?bench=), shown through
+   games/brand/labbench.v1.js. Each sits right after the game's own lab it goes with (pH Lab, Titration Lab). ?mode=cabbage|soda opens one. */
+const BENCHES=[
+ {key:'cabbage',id:'ph',after:'ph',exp:'12a',icon:'🥬',mb:'#f3ecfa',ma:'#8a4bb0',title:'Lab Bench: Red Cabbage pH',name:'Red Cabbage Indicator',short:'Lab practical station (Exp 12a)',
+  say:'This is the same hands-on station you will see on the <b>CHEM 3A lab practical</b> (Exp 12a, pH of Household Items). Add a household product to a test tube, add red cabbage juice, read the color, then decide acid or base and calculate [H₃O⁺] or [OH⁻]. The <b>🌈 pH Lab</b> above is for exploring the whole pH scale; this bench is the practical, step by step. Pick <b>Beginner</b> if this is your first time.'},
+ {key:'soda',id:'titrate',after:'titrate',exp:'12b',icon:'🥤',mb:'#fdf0f5',ma:'#c2507f',title:'Lab Bench: Titrate the Soda',name:'Titrate the Soda',short:'Lab practical station (Exp 12b)',
+  say:'This is the same hands-on station you will see on the <b>CHEM 3A lab practical</b> (Exp 12b, Citric Acid in Soda). Pipet the soda into the flask, add phenolphthalein, read the buret, titrate with standardized NaOH to the first light pink that stays, then find the molarity of citric acid. The <b>⚗️ Titration Lab</b> above shows the pH curve and the particles; this bench is the practical, step by step. Pick <b>Beginner</b> if this is your first time.'}];
+state.bench=null;state.prac=null;
+function benchBtn(B){return `<button type="button" class="mode bench ${state.bench===B?'on':''}" aria-pressed="${state.bench===B}" data-b="${B.key}" style="--mb:${B.mb};--ma:${B.ma}"><span class="ic" aria-hidden="true">${B.icon}</span><b>${B.title}</b><small>${B.short}</small></button>`}
+function buildModes(){const fresh=!J.xp&&!J.correct&&!J.bestQuiz;$('modes').innerHTML=MODE_GROUPS.map(([g,ids],gi)=>`<h3 class="dd-group"><i>${gi+1}</i>${g}</h3>`+ids.map(id=>MODES.find(m=>m.id===id)).map(m=>`<button type="button" class="mode ${!state.bench&&m.id===state.mode?'on':''}" aria-pressed="${!state.bench&&m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}"><span class="ic art" aria-hidden="true"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span><b>${m.title}${fresh&&m.id==='id'?'<span class="dd-start">Start here</span>':''}</b><small>${m.short}</small></button>`+BENCHES.filter(B=>B.after===m.id).map(benchBtn).join('')).join('')).join('');
+ $('modes').querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{exitBench();state.prac=null;state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()});
+ $('modes').querySelectorAll('.mode[data-b]').forEach(b=>b.onclick=()=>enterBench(b.dataset.b))}
+let benchRuns={};try{benchRuns=JSON.parse(localStorage.getItem(GAME_KEY+'-benchRuns')||'{}')}catch(e){}
+function exitBench(){if(!state.bench)return;state.bench=null;$('benchCard').classList.add('hidden');$('practice').classList.remove('hidden')}
+function enterBench(key){const B=BENCHES.find(x=>x.key===key);if(!B)return;stopLabs();state.lab=null;state.bench=B;buildModes();
+ $('practice').classList.add('hidden');$('benchCard').classList.remove('hidden');$('benchTitle').textContent='🧪 '+B.title;$('benchSay').innerHTML=B.say;
+ const n=benchRuns[B.key]||0;$('benchCount').textContent=n?n+' finished':'New';
+ $('benchMounts').querySelectorAll('[data-mount]').forEach(e=>e.hidden=e.dataset.mount!==B.key);
+ let el=$('benchMounts').querySelector(`[data-mount="${B.key}"]`);
+ if(!el){el=document.createElement('div');el.dataset.mount=B.key;el.id='benchMount-'+B.key;$('benchMounts').appendChild(el);
+  if(window.ddBench)ddBench.mount(el,B.id,{note:'',
+   onStep:(ok,step)=>{try{window.ddTrack&&ddTrack({game:'acidbase',course:'3A',mode:B.title,topic:B.name+' · '+step,correct:!!ok,item:'bench.'+B.id+'.'+String(step).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),pick:ok?0:1,key:0,ver:'out1'})}catch(e){}},
+   onDone:()=>{benchRuns[B.key]=(benchRuns[B.key]||0)+1;try{localStorage.setItem(GAME_KEY+'-benchRuns',JSON.stringify(benchRuns))}catch(e){}if(state.bench===B)$('benchCount').textContent=benchRuns[B.key]+' finished'}});
+  else{el.innerHTML=`<p class="tip">The lab bench could not load. <a href="https://itsdrdan.github.io/labpractical/?bench=${B.id}" target="_blank" rel="noopener">Open it in a new tab ↗</a></p>`}}
+ if(window.ddView)ddView.toQuestion($('benchCard'))}
+/* 📝 the written questions from that lab: the matching mode, lab practical questions only, until another mode is picked */
+$('benchQs').onclick=()=>{const B=state.bench;if(!B)return;exitBench();state.prac=B.exp;state.mode=B.after;buildModes();next();toQ()};
 /* labs: a fresh lab for every question, so each task starts from the same baseline */
 const labHost=document.createElement('div');
 function stopLabs(){Object.values(LABS).forEach(L=>L.stop())}
@@ -66,7 +91,7 @@ function next(){stopLabs();state.lab=null;
  if(state.mode==='quiz'){if(!state.quiz||state.quiz.over)startQuiz();else if(state.done&&state.q&&state.q.qi===state.quiz.i)state.quiz.i++;
   if(state.quiz.i>=state.quiz.plan.length){state.q={};state.done=true;return quizSummary()}$('newBtn').textContent='Next question →'}
  const q=GEN[state.mode]();if(state.mode==='quiz')q.qi=state.quiz.i;state.q=q;state.sel=null;state.done=false;state.logged=false;
- $('modeTitle').textContent=MODES.find(m=>m.id===state.mode).title+(state.mode==='quiz'?` · ${state.quiz.i+1} of ${state.quiz.plan.length}`:'');
+ $('modeTitle').textContent=MODES.find(m=>m.id===state.mode).title+(state.mode==='quiz'?` · ${state.quiz.i+1} of ${state.quiz.plan.length}`:'')+(state.prac?` · 🧪 Lab practical (Exp ${state.prac})`:'');
  $('hintBox').className='hintbox';fb('','');
  let h=(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'');
  if(q.task)h+=`<div class="task" id="taskBox" role="status" aria-live="polite"><span>👉 ${q.task.say}</span></div>`;
@@ -140,7 +165,7 @@ $('newBtn').onclick=()=>{if(state.mode==='quiz'&&state.quiz&&!state.quiz.over&&!
 (function(){const b=$('nextBottom'),f=$('fb');if(!b||!f)return;const sync=()=>{const on=!!(state.done&&f.textContent.trim()&&!$('practice').classList.contains('quizdone'));b.classList.toggle('hidden',!on);$('newBtn').classList.toggle('hidden',on);const t=state.mode==='quiz'?$('newBtn').textContent:'Next question →';if(on&&b.textContent!==t)b.textContent=t};new MutationObserver(sync).observe(f,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe($('practice'),{attributes:true,attributeFilter:['class']});b.onclick=()=>{$('newBtn').click();/* jump, not smooth: iOS Safari cancels a smooth scroll while the new question draws (same as Equilibrium Park) */if(window.ddView){ddView.toQuestion($('practice'),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion($('practice'),{behavior:'auto'}),250)}}})();
 {let armed=0;$('resetBtn').onclick=()=>{if(!armed){$('resetBtn').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=0;$('resetBtn').textContent='Reset progress'},4000);return}clearTimeout(armed);armed=0;J=jBlank();try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}$('resetBtn').textContent='Reset progress';renderJ()}}
 if(!matchMedia('(max-width:1000px)').matches){$('journey').open=true;$('videoPanel').open=true}
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;if(e.target.id==='numIn'&&e.key==='Enter'){e.preventDefault();state.done?$('newBtn').click():checkShow();return}if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||e.target.isContentEditable)return;
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||state.bench)return;const t=e.target.tagName;if(e.target.id==='numIn'&&e.key==='Enter'){e.preventDefault();state.done?$('newBtn').click():checkShow();return}if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||e.target.isContentEditable)return;
  const bs=[...$('qArea').querySelectorAll('.opt')];if(/^[1-9]$/.test(e.key)&&bs[e.key-1]&&!bs[e.key-1].disabled){bs[e.key-1].click();return}
  if(e.key==='Enter'&&!/^(BUTTON|SUMMARY|A)$/.test(t)){e.preventDefault();state.done?$('newBtn').click():checkShow()}});
 /* disabled buttons: stop iOS double-tap zoom */
@@ -151,6 +176,8 @@ var PRELAB=new URLSearchParams(location.search).get('prelab')==='12a';if(PRELAB)
 /* a ?mode= deep link (textbook Explore It boxes) opens on that mode's lab question first, then plays normally */
 const FEATURE={id:()=>beakerQ(),ph:()=>pick([phColorQ,pOHLabQ,ratioLabQ,pinkLabQ,cabbageColorQ])(),pairs:()=>labelQ(),titrate:()=>titLabQ(),buffer:()=>bufCompareQ()};
 (()=>{const m=new URLSearchParams(location.search).get('mode');if(FEATURE[m]&&!PRELAB){const orig=GEN[m];GEN[m]=()=>{GEN[m]=orig;return FEATURE[m]()}}})();
+/* ?mode=cabbage|soda: open that Lab Bench (after load, so the deferred labbench.v1.js is there) */
+(()=>{const m=(new URLSearchParams(location.search).get('mode')||'').toLowerCase();if(!PRELAB&&BENCHES.some(B=>B.key===m))addEventListener('load',()=>enterBench(m))})();
 (()=>{const m=new URLSearchParams(location.search).get('mode');if(PRELAB||MODES.some(x=>x.id===m)){state.mode=PRELAB?'ph':m;addEventListener('load',()=>setTimeout(()=>{const e=$('modes');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-8)},150))}})();
 /* The shared Feedback pill is fixed bottom-right; on phones it covered Show Answer. Hide it while the answer buttons are on screen. */
 (()=>{const row=document.querySelector('.btnrow');if(!row||!('IntersectionObserver' in window))return;let vis=false;const apply=()=>{const f=document.querySelector('.ddfb-float');if(f)f.classList.toggle('eq-hide',vis)};
@@ -158,7 +185,9 @@ const FEATURE={id:()=>beakerQ(),ph:()=>pick([phColorQ,pOHLabQ,ratioLabQ,pinkLabQ
 buildModes();renderJ();next();
 /* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a ?mode= or ?prelab= deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'acidbase',button:'#tourSlot',isNew:()=>!J.xp&&!J.correct&&!J.bestQuiz,auto:()=>{const P=new URLSearchParams(location.search);return !P.get('mode')&&!P.get('prelab')},steps:()=>[
- ['#modes','The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New? Start with <b>Acid or Base?</b>. Tap a mode to switch any time.'],
+ ['#modes','The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. New? Start with <b>Acid or Base?</b>. Tap a mode to switch any time. The two <b>🧪 Lab Bench</b> buttons (next to <b>pH Lab</b> and <b>Titration Lab</b>) are stations from the lab practical.'],
+ ['#modes [data-b="cabbage"]','<b>🧪 Lab Bench: Red Cabbage pH</b> is a real station from the <b>CHEM 3A lab practical</b> (Exp 12a): add a household product and red cabbage juice to a test tube, read the color, then do the pH math. Practice it now so lab day feels familiar.'],
+ ['#modes [data-b="soda"]','<b>🧪 Lab Bench: Titrate the Soda</b> is the practical\'s titration station (Exp 12b): read the buret, drip NaOH to the first light pink that stays, then find the citric acid molarity. Each bench also has <b>📝 Written questions</b> from that lab.'],
  ['#newBtn','Want a different question? Tap <b>Skip ↻</b>. (Not in a Skill Check: answer each one.)'],
  ['#qArea','Your question is here. Read it, then pick or type your answer.'],
  ['#taskBox','In a lab, this box says <b>👉 what to do in the lab</b>. Do it first, then answer.'],

@@ -96,10 +96,94 @@ const _conjQ=conjQ;conjQ=function(){const q=_conjQ(),base=/conjugate base/.test(
 const _bufPartQ=bufPartQ;bufPartQ=function(){const q=_bufPartQ(),s=BUF_SYS[q.lab.cfg.sys],acid=/added HCl/.test(q.prompt);
  q.after=acid?rxPic(['H₃O⁺',s.A,'H₂O',s.HA],['+','→','+'],[0,1],'added H⁺ is grabbed',[[1,'buffer base part','#1f6aa5']]):rxPic([s.HA,'OH⁻',s.A,'H₂O'],['+','→','+'],[0,1],'H⁺ neutralizes OH⁻',[[0,'buffer acid part','#c0392b']]);return q};
 const _bufBloodQ=bufBloodQ;bufBloodQ=function(){const q=_bufBloodQ();q.after=rxPic(['H₃O⁺','HCO₃⁻','H₂O','H₂CO₃'],['+','→','+'],[0,1],'H⁺ moves',[[1,'bicarbonate','#1f6aa5'],[3,'→ CO₂ + H₂O (exhaled)','#5c6a75']]);return q};
+/* ---------- 🧪 From the CHEM 3A lab practical: Exp 12a (pH of household items, red cabbage) and Exp 12b (citric acid in soda) ----------
+ Copied from the practical's own generators (ItsDrDan/labpractical index.html, K12a and K12b, with its wrong-answer notes),
+ so the values, sig-fig rules and units match the practical exactly. Shown in the pH Lab (12a) and Titration Lab (12b),
+ and on their own from a Lab Bench card ("📝 Written questions from this lab"). */
+const PRAC=x=>`<span class="tagchip">🧪 From the lab practical · Exp ${x}</span> `;
+const prnd=(a,b,d)=>Number((a+Math.random()*(b-a)).toFixed(d));
+const P12_ITEMS=[['Lemon juice',2.0,2.6],['Vinegar',2.4,3.2],['Soda',2.5,3.5],['Orange juice',3.3,4.2],['Coffee',4.8,5.4],['Milk',6.4,6.8],['Baking soda solution',8.2,8.6],['Antacid',9.2,10.2],['Window cleaner',10.5,11.5],['Bleach',12.2,12.8]];
+const P12_CAB=[['#c8213a','Red','1–2',0],['#e0559a','Pink','3–4',0],['#8a4bb0','Purple','5–7',1],['#3d6fd6','Blue','8',2],['#20a99c','Blue-green','9–10',2],['#4bb54b','Green','11–12',2],['#e8cf2f','Yellow','13–14',2]];
+const P12_ACID=['Acidic','About neutral','Basic'],P12_ACIDWHY={Acidic:'red or pink (about pH 1–4)','About neutral':'purple (about pH 5–7)',Basic:'blue, blue-green, green or yellow (pH 8 and up)'};
+const P12_STD={1:'#c8213a',2:'#d23c62',3:'#dd5590',4:'#b85aa8',5:'#9a52b2',6:'#8a4bb0',7:'#7650b8',8:'#3d6fd6',9:'#2d8fbf',10:'#20a99c',11:'#3fb36a',12:'#8cc63a',13:'#e8cf2f'};
+const pMix=(a,b)=>'#'+[1,3,5].map(i=>Math.round((parseInt(a.substr(i,2),16)+parseInt(b.substr(i,2),16))/2).toString(16).padStart(2,'0')).join('');
+const pTube=(c,lab)=>`<span><span class="cabsw" style="background:${c}"></span><small>${lab}</small></span>`;
+/* Exp 12a: measured pH → pOH, [H₃O⁺] or [OH⁻] */
+function prac12aFromPHQ(){const d=pick([1,2,2]),it=pick(P12_ITEMS),pH=prnd(it[1],it[2],d),want=pick(['h3o','poh','oh']),pOH=Number((14-pH).toFixed(d));
+ const P=PRAC('12a')+`The pH of <b>${it[0].toLowerCase()}</b> was measured as <b>${pH.toFixed(d)}</b>. Calculate `;
+ if(want==='poh')return {type:'num',kind:'log',dp:d,topic:'phc',video:'ph',prompt:P+'the pOH.',answer:pOH,
+  hint:'pOH = 14 − pH. Keep the same decimal places.',why:`pOH = 14 − ${pH.toFixed(d)} = <b>${pOH.toFixed(d)}</b>.`,slips:[[pH,'That is the pH you were given. Subtract it from 14.']]};
+ const h=Math.pow(10,-pH),oh=Math.pow(10,-pOH),v=want==='h3o'?h:oh;
+ return {type:'num',kind:'conc',sf:d,unit:'M',topic:'conc',video:'inv',prompt:P+(want==='h3o'?'[H₃O⁺].':'[OH⁻].'),answer:v,
+  hint:`${want==='h3o'?'[H₃O⁺] = 10^(−pH)':'Find pOH = 14 − pH, then [OH⁻] = 10^(−pOH)'}. The number of decimal places in pH = the number of sig figs in the concentration.`,
+  why:want==='h3o'?`10<sup>−${pH.toFixed(d)}</sup> = <b>${nf(v,d)} M</b> (${d} decimal place${d>1?'s':''} in pH → ${d} sig fig${d>1?'s':''}).`:`pOH = 14 − ${pH.toFixed(d)} = ${pOH.toFixed(d)}; 10<sup>−${pOH.toFixed(d)}</sup> = <b>${nf(v,d)} M</b>.`,
+  slips:want==='h3o'?[[oh,'That is [OH⁻]. For [H₃O⁺] use 10^(−pH) directly.']]:[[h,'That is [H₃O⁺]. Find pOH = 14 − pH first, then [OH⁻] = 10^(−pOH).']]}}
+/* Exp 12a: concentration → pH */
+function prac12aToPHQ(){const sf=pick([2,3]),e=rnd(2,11),coef=prnd(1.1,9.8,sf-1),c=coef*Math.pow(10,-e),base=Math.random()<0.4,pOH=-Math.log10(c),pH=base?14+Math.log10(c):-Math.log10(c);
+ const cs=c>=1e-3?nf(c,sf):`${coef.toFixed(sf-1)} × 10<sup>−${e}</sup>`;
+ return {type:'num',kind:'log',dp:sf,topic:'phc',video:'log',prompt:`${PRAC('12a')}A solution has ${base?'[OH⁻]':'[H₃O⁺]'} = <b>${cs} M</b>. What is its pH?`,answer:pH,
+  hint:`${base?'pOH = −log[OH⁻], then pH = 14 − pOH.':'pH = −log[H₃O⁺].'} ${sf} sig figs in the concentration → ${sf} decimal places in the pH.`,
+  why:base?`pOH = −log(${cs}) = ${pOH.toFixed(sf)}; pH = 14 − ${pOH.toFixed(sf)} = <b>${pH.toFixed(sf)}</b>.`:`pH = −log(${cs}) = <b>${pH.toFixed(sf)}</b>.`,
+  slips:base?[[pOH,'That is the pOH. Finish with pH = 14 − pOH.']]:[[14-pH,'[H₃O⁺] gives the pH directly: pH = −log[H₃O⁺]. No 14 − step.']]}}
+/* Exp 12a: read the red cabbage color */
+function prac12aCabbageQ(){const k=rnd(0,P12_CAB.length-1),c=P12_CAB[k],askRange=Math.random()<0.5;
+ const html=`<div class="cabrow"><div class="cabtube" style="background:${c[0]}" role="img" aria-label="A test tube with ${c[1].toLowerCase()} liquid"></div></div>`;
+ const base={topic:'ind',video:'ind',keepOrder:true,html,hint:'Red cabbage: red/pink in acid → purple near neutral → blue, green, then yellow as it gets more basic.',
+  prompt:`${PRAC('12a')}A few drops of red cabbage juice are added to a household product and it turns <b>${c[1].toLowerCase()}</b>. ${askRange?'About what pH is it?':'Is the product acidic, about neutral, or basic?'}`};
+ if(askRange){const others=shuf(P12_CAB.filter((x,j)=>j!==k)).slice(0,3),set=P12_CAB.filter(x=>x===c||others.includes(x));
+  return mc(Object.assign(base,{choices:set.map(x=>[`pH ${x[2]}`,x===c,x===c?`${c[1]} → about <b>pH ${c[2]}</b> (${P12_ACID[c[3]].toLowerCase()}).`:`Red cabbage is ${x[1].toLowerCase()} at about pH ${x[2]}, not ${c[1].toLowerCase()}.`])}))}
+ return mc(Object.assign(base,{choices:P12_ACID.map((a,j)=>[a,j===c[3],j===c[3]?`${c[1]} → about <b>pH ${c[2]}</b> (${a.toLowerCase()}).`:`${a} would be ${P12_ACIDWHY[a]}. ${c[1]} is about pH ${c[2]}.`])}))}
+/* Exp 12a: a color between two standards → estimate between them */
+function prac12aStandardsQ(){const a=pick([1,2,3,4,7,8,9,10,11,12]),mid=pMix(P12_STD[a],P12_STD[a+1]),who=pick(['Dante','Mai','Rosa','Jordan','Priya','Luis']),r=(a+0.5).toFixed(1),out=a>=2?(a-0.5).toFixed(1):(a+1.5).toFixed(1);
+ return mc({topic:'ind',video:'ind',keepOrder:true,prompt:`${PRAC('12a')}${who} adds red cabbage juice to a household product and holds the test tube between the two closest-matching <b>standard solutions</b>. Its color is between the two. How should ${who} record the pH of the test tube?`,
+  html:`<div class="cabrow"><div class="cabstd">${pTube(P12_STD[a],'pH '+a)}${pTube(mid,'Test tube')}${pTube(P12_STD[a+1],'pH '+(a+1))}</div></div>`,
+  hint:'The standards are whole pH units apart. If the color falls between them, estimate between them (one decimal place), like reading between marks on a scale.',
+  choices:[[String(a),false,`pH ${a} is the standard on one side. The color is between the two standards, so the pH is between them too.`],[r,true,`It falls between pH ${a} and pH ${a+1}, so record about <b>pH ${r}</b>.`],[String(a+1),false,`pH ${a+1} is the standard on the other side. The color is between the two, so estimate between them.`],[out,false,`pH ${out} is outside the two standards. The color sits between pH ${a} and pH ${a+1}.`]].sort((x,y)=>Number(x[0])-Number(y[0]))})}
+/* Exp 12a: grams of a strong acid or base → pH (the practical uses Sr(OH)₂ = 121.63 g/mol) */
+function prac12aMassQ(){if(Math.random()<0.5){const g=prnd(0.8,3.5,2),V=pick([0.250,0.500,0.750]),M=g/36.46/V,pH=-Math.log10(M),sf=Math.min(3,NUM.sfCount(g.toFixed(2)));
+  return {type:'num',kind:'log',dp:sf,topic:'phc',video:'stoich',prompt:`${PRAC('12a')}<b>${g.toFixed(2)} g HCl</b> is dissolved in water to make <b>${V.toFixed(3)} L</b> of solution. What is the pH?`,html:'<div class="givens"><span>HCl = 36.46 g/mol</span></div>',answer:pH,
+   hint:`g HCl → mol (36.46 g/mol) → M. HCl is a strong acid, so [H₃O⁺] = M. Then pH = −log[H₃O⁺]. ${sf} sig figs → ${sf} decimal places.`,
+   why:`${g.toFixed(2)} ÷ 36.46 ÷ ${V.toFixed(3)} = ${nf(M,sf+2)} M (keep extra digits). pH = −log(${nf(M,sf+2)}) = <b>${pH.toFixed(sf)}</b>.`,
+   slips:[[-Math.log10(g/V),'Change grams to moles first, using the molar mass.'],[14-pH,'HCl is an acid: pH = −log[H₃O⁺] directly.']]}}
+ const g=prnd(2.0,6.0,2),V=pick([0.500,0.750,1.00]),M=g/121.63/V,oh=2*M,pOH=-Math.log10(oh),pH=14-pOH,Vs=V.toFixed(V<1?3:2);
+ return {type:'num',kind:'log',dp:3,topic:'phc',video:'stoich',prompt:`${PRAC('12a')}<b>${g.toFixed(2)} g Sr(OH)₂</b> is dissolved to make <b>${Vs} L</b> of solution. What is the pH?`,html:'<div class="givens"><span>Sr(OH)₂ = 121.63 g/mol</span></div>',answer:pH,
+  hint:'Sr(OH)₂ = 121.63 g/mol, and each one gives 2 OH⁻. Find pOH, then pH = 14 − pOH.',
+  why:`${g.toFixed(2)} ÷ 121.63 ÷ ${Vs} = ${nf(M,5)} M Sr(OH)₂ → [OH⁻] = 2 × that = ${nf(oh,5)} M (keep extra digits). pOH = ${pOH.toFixed(4)}, pH = 14 − pOH = <b>${pH.toFixed(3)}</b>.`,
+  slips:[[14+Math.log10(M),'Each Sr(OH)₂ releases <b>2</b> OH⁻. Double the molarity first.'],[pOH,'That is the pOH. Finish with pH = 14 − pOH.']]}}
+/* Exp 12b: standardize the NaOH with oxalic acid dihydrate */
+function prac12bStandardizeQ(){const Vs=prnd(18,42,2),M=prnd(0.09,0.12,4),m=Number((M*Vs/1000/2*126.06).toFixed(4)),mol=m/126.06,Mx=mol*2/(Vs/1000);
+ return {type:'num',kind:'conc',sf:4,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}<b>${m.toFixed(4)} g</b> of oxalic acid dihydrate needed <b>${Vs.toFixed(2)} mL</b> of NaOH to reach the endpoint. What is the molarity of the NaOH?`,
+  html:'<div class="rxn">H₂C₂O₄·2H₂O(aq) + 2 NaOH(aq) → Na₂C₂O₄(aq) + 4 H₂O(l)</div><div class="givens"><span>H₂C₂O₄·2H₂O = 126.06 g/mol</span></div>',answer:Mx,
+  hint:'g acid → mol acid → mol NaOH (× 2) → ÷ L NaOH.',
+  why:`${m.toFixed(4)} ÷ 126.06 = ${nf(mol,5)} mol × 2 = ${nf(mol*2,5)} mol NaOH ÷ ${(Vs/1000).toFixed(5)} L = <b>${nf(Mx,4)} M</b>.`,
+  slips:[[Mx/2,'Use the 1 : 2 ratio: each oxalic acid reacts with 2 NaOH.'],[Mx/1000,'Convert mL to L before dividing.']]}}
+/* Exp 12b: citric acid in a 10.00 mL soda sample, from the buret readings */
+function prac12bCitricQ(){const Mb=prnd(0.09001,0.11499,5),Vi=prnd(0.5,4,2),Vf=Number((Vi+prnd(5,13,2)).toFixed(2)),Vb=Vf-Vi,sf=Math.min(4,NUM.sfCount(Vb.toFixed(2))),C=Mb*Vb/1000/3/0.01000;
+ return {type:'num',kind:'conc',sf,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}A 10.00 mL soda sample was titrated with <b>${Mb.toFixed(5)} M NaOH</b>. The buret went from <b>${Vi.toFixed(2)} mL</b> to <b>${Vf.toFixed(2)} mL</b>. What is the molarity of citric acid in the soda?`,
+  html:'<div class="rxn">H₃C₆H₅O₇(aq) + 3 NaOH(aq) → Na₃C₆H₅O₇(aq) + 3 H₂O(l)</div>',answer:C,
+  hint:'mol NaOH = M × L used (final − initial). mol citric acid = mol NaOH ÷ 3. Then ÷ 0.01000 L of soda.',
+  why:`NaOH used = ${Vf.toFixed(2)} − ${Vi.toFixed(2)} = ${Vb.toFixed(2)} mL. ${Mb.toFixed(5)} × ${(Vb/1000).toFixed(5)} L = ${nf(Mb*Vb/1000,5)} mol NaOH ÷ 3 = ${nf(Mb*Vb/3000,5)} mol citric acid ÷ 0.01000 L = <b>${nf(C,sf)} M</b>.`,
+  slips:[[C*3,'Each citric acid reacts with <b>3</b> NaOH, so divide mol NaOH by 3.'],[Mb*Vf/1000/3/0.01,'Use the volume used (final − initial), not the final reading.']]}}
+/* Exp 12b: titration technique and words (the practical's own choices and wrong-answer notes) */
+const P12B_TECH=[
+ ['What does the <b>endpoint</b> look like with phenolphthalein in this titration?',['A faint pink color that stays (persists) throughout the flask','Phenolphthalein is colorless in acid and pink in base. The endpoint is a <b>faint pink that lasts</b>. Bright pink means you overshot: redo it.'],[['Bright, dark pink','Dark pink means extra NaOH went in: you overshot. The endpoint is the first faint pink that lasts.'],['The solution turns clear after being pink','Pink that fades back to clear means you aren’t there yet. The endpoint is pink that stays.']]],
+ ['Why do you rinse the buret <b>three times with the NaOH solution</b> before filling it?',['So only NaOH is in the buret: leftover water would dilute it','Rinsing with the titrant leaves <b>only NaOH</b> in the buret, so it isn’t diluted by leftover water.'],[['To warm the buret','Rinsing doesn’t change the temperature. It replaces leftover water with NaOH so the NaOH isn’t diluted.'],['To make the endpoint pink','Phenolphthalein makes the pink. Rinsing keeps the NaOH from being diluted by leftover water.']]],
+ ['Why do you open the stopcock and run some NaOH into the waste beaker before the first reading?',['To push the air bubble out of the buret tip','Filling the tip removes the <b>air bubble</b>. A bubble that leaves during the titration would make the volume read wrong.'],[['To measure the NaOH','You measure with the buret readings, not the waste beaker. Running some out pushes the air bubble out of the tip.'],['To cool the NaOH','It isn’t about temperature. It clears the air bubble from the tip.']]],
+ ['A student uses about 15 mL of DI water to dissolve the oxalic acid instead of 10 mL. Does this change the moles of NaOH needed?',['No: water is not a reactant, so the moles of acid (and NaOH needed) are the same','Water is <b>not a reactant</b>. The moles of oxalic acid didn’t change, so the NaOH needed is the <b>same</b>.'],[['Yes: more water means more NaOH','Water isn’t a reactant. Only the moles of oxalic acid decide how much NaOH reacts.'],['Yes: more water means less NaOH','Water isn’t a reactant, so the NaOH needed stays the same.']]],
+ ['Why put a white piece of paper under the Erlenmeyer flask?',['To see the faint pink endpoint more easily','White paper makes the <b>faint pink</b> easier to see.'],[['To catch spills','The paper is for seeing color, not catching drips. The faint pink shows up against white.'],['To keep the flask warm','Paper doesn’t matter for temperature. White paper makes the faint pink easier to see.']]],
+ ['In this titration, which chemical is the <b>titrant</b> (the one with a known molarity, added from the buret)?',['NaOH (sodium hydroxide)','The <b>titrant</b> is NaOH: it goes in the buret and its molarity is known.'],[['Citric acid','Citric acid is what you are finding (it is in the flask), not what you add from the buret.'],['Oxalic acid','Oxalic acid is weighed into the flask to standardize the NaOH. It isn’t added from the buret.'],['Phenolphthalein','Phenolphthalein is the indicator: just 2–3 drops in the flask.']]],
+ ['What is the point of <b>standardizing</b> the NaOH with oxalic acid?',['To find the exact molarity of the NaOH','<b>Standardization</b> finds the NaOH’s exact molarity, using an acid you can weigh precisely.'],[['To make the soda less acidic','Standardizing happens before the soda, with oxalic acid. It finds something about the NaOH.'],['To turn the indicator pink','The pink comes at the endpoint of every titration. Standardizing is about the NaOH itself.'],['To find the mass of the soda','The soda is measured by volume (10.00 mL), not mass, and that is Part II. Standardizing is about the NaOH.']]],
+ ['Which flask is used to hold the sample during a titration?',['Erlenmeyer flask','An <b>Erlenmeyer flask</b>: you can swirl it without splashing.'],[['Volumetric flask','A volumetric flask holds one exact volume when filled to its line. You make solutions in it; you don’t pour out a measured amount or titrate in it.'],['Beaker','Beaker marks are rough and it splashes when swirled: good for holding and mixing, not for exact volumes or titrating.'],['Filter flask','A filter flask (side arm) is for vacuum filtration, not titration.']]]];
+function prac12bTechniqueQ(){const t=pickNew('p12bTech',P12B_TECH);
+ return mc({topic:'tit',video:'titr',prompt:PRAC('12b')+t[0],hint:'Think about the procedure steps in the lab manual.',choices:[[t[1][0],true,t[1][1]],...t[2].map(([w,y])=>[w,false,y])]})}
+function prac12aQ(){return pick([prac12aFromPHQ,prac12aToPHQ,prac12aCabbageQ,prac12aStandardsQ,prac12aMassQ])()}
+function prac12bQ(){return pick([prac12bStandardizeQ,prac12bCitricQ,prac12bCitricQ,prac12bTechniqueQ,prac12bTechniqueQ])()}
 /* blend the new items into the modes */
-GEN.ph=()=>(typeof PRELAB!=='undefined'&&PRELAB)||Math.random()<0.25?prelabQ():phQ();
+/* state.prac ('12a'/'12b'): only the lab practical's questions (from a Lab Bench card); otherwise they mix in now and then */
+const pracOn=x=>typeof state!=='undefined'&&state.prac===x;
+GEN.ph=()=>pracOn('12a')?prac12aQ():(typeof PRELAB!=='undefined'&&PRELAB)||Math.random()<0.25?prelabQ():Math.random()<0.12?prac12aQ():phQ();
 GEN.calc=()=>{const r=Math.random();return r<0.07?stomachBloodQ():r<0.17?pick([massPHQ,excessPHQ])():calcModeQ()};
-GEN.titrate=()=>Math.random()<0.08?citricQ():titrateQ();
+GEN.titrate=()=>pracOn('12b')?prac12bQ():Math.random()<0.08?citricQ():Math.random()<0.12?prac12bQ():titrateQ();
 GEN.buffer=()=>Math.random()<0.3?caseQ():bufferQ();
 const _topicQ=topicQ;topicQ=function(t){if(t==='buf'&&Math.random()<0.3){const q=caseQ();q.topic='buf';q.lab=null;q.task=null;return q}if(t==='tit'&&Math.random()<0.15){const q=citricQ();q.topic='tit';return q}return _topicQ(t)};
 /* ---------- question codes for Dr. Dan's class report (games/stats.html, "Questions to check") ----------
@@ -117,6 +201,8 @@ const Q_TEMPLATES={classifyQ:q=>'id.classify.'+qBold(q),familyQ:q=>'id.family.'+
  cabbageColorQ:'ph.cabbageColor',cabbageMatchQ:'ph.cabbageMatch',massPHQ:'ph.massPH',excessPHQ:'ph.excessPH',stomachBloodQ:'calc.stomachBlood',bloodCalcQ:'calc.bloodPH',
  labelQ:'pairs.label',conjQ:q=>/conjugate base/.test(q.prompt)?'pairs.conj.base':'pairs.conj.acid',arrEqQ:q=>/Arrhenius acid/.test(q.prompt)?'pairs.arrEq.acid':'pairs.arrEq.base',pairPickQ:'pairs.pairPick',defsQ:'pairs.defs',
  titLabQ:'tit.lab',titCalcQ:'tit.calc',neutQ:'tit.neut',metalQ:'tit.metal',massTitQ:'tit.massTit',citricQ:'tit.citric',
+ prac12aFromPHQ:'prac.12a.fromPH',prac12aToPHQ:'prac.12a.toPH',prac12aCabbageQ:'prac.12a.cabbage',prac12aStandardsQ:'prac.12a.standards',prac12aMassQ:q=>/HCl/.test(q.prompt)?'prac.12a.acidMass':'prac.12a.baseMass',
+ prac12bStandardizeQ:'prac.12b.standardize',prac12bCitricQ:'prac.12b.citric',prac12bTechniqueQ:q=>'prac.12b.technique.'+qSlug(q.prompt.replace(/^<span[^>]*>.*?<\/span>/,''),24),
  bufCompareQ:'buf.compare',bufPartQ:'buf.part',bufCapQ:'buf.capacity',bufBloodQ:'buf.bloodLab',isBufferQ:'buf.isBuffer',abgQ:'buf.abg'};
 const Q_FIXED=new Set(['classifyQ','familyQ','pinkLabQ','bloodLabQ','waterLabQ','bufBloodQ']);
 Object.keys(Q_TEMPLATES).forEach(n=>{try{const f=globalThis[n],c=Q_TEMPLATES[n];if(typeof f!=='function')return;
