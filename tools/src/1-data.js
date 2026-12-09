@@ -169,3 +169,24 @@ const acidity=pH=>Math.abs(pH-7)<0.005?'neutral':pH<7?'acidic':'basic';
    CT = total weak acid + conjugate base (mmol), V in mL (mmol/mL = M) */
 function solveH(pos,CT,Ka,V){const f=h=>h+pos/V-(CT>0?CT/V*Ka/(Ka+h):0)-KW/h;let lo=-15.5,hi=1.5;
  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(10**m)>0)hi=m;else lo=m}return 10**((lo+hi)/2)}
+/* OpenStax-style equations (shared games/brand/mathfmt.v1.js): display only, never graded.
+   MF.ts: italic variables (x, V, the K of Kw) and stacked fractions, for prompts, options, hints and wrong-choice reasons.
+   MF.disp: MF.ts plus centered equation lines in worked answers. Lines that start with pH, pOH, mol … or M,
+   and math lines that end in ";", are centered here, and only the other sentences go through the shared pass (it starts a math line only at a variable, a bracket or a digit).
+   "1.8 × 10⁻⁵" gets no-break spaces so a line never wraps inside a number. Lines ending in ";" are centered one by one (shorter lines on a phone). */
+if(window.ddMath)window.ddMath.config({vars:['x','V'],coef:['x']});
+const MF={
+ pre:s=>String(s).replace(/K<sub>w<\/sub>/g,'<i class="dd-v">K</i><sub>w</sub>').replace(/(^|[^A-Za-z])x²/g,'$1<i class="dd-v">x</i>²'),
+ ts:s=>window.ddMath&&s?window.ddMath.ts(MF.pre(s)):s,
+ lead:/^(?:pH|pOH|mol [^=]{1,24}|M|\[[^\]]+\]|\d[^=]*) = /,
+ prose:/\b(so|is|are|the|which|above|below|than|that|because|and|in|of|from|by|stays)\b/,
+ line(p){const end=/;\s*$/.test(p),body=end?p.replace(/\s+$/,''):p.replace(/\.\s*$/,''),t=body.replace(/<[^>]*>/g,'');
+  if(MF.lead.test(t)&&!MF.prose.test(t)&&(end||/^(?:pH|pOH|mol|M)\b/.test(t)))return window.ddMath.eq(body);
+  const m=body.match(/^([\s\S]*?, so )((?:pH|pOH|mol|M)\b[\s\S]*)$/);
+  if(m){const u=m[2].replace(/<[^>]*>/g,'');if(MF.lead.test(u)&&!MF.prose.test(u)&&!/[,;]/.test(u))return m[1].replace(/ $/,'')+window.ddMath.eq(m[2])}
+  return p},
+ disp(s){if(!window.ddMath||!s)return s;
+  const h=window.ddMath.ts(MF.pre(s)).replace(/(\d) × (?=10)/g,'$1 × ');
+  return h.split(/(<br\s*\/?>|<ul[\s\S]*?<\/ul>|<div[\s\S]*?<\/div>|<table[\s\S]*?<\/table>)/).map((seg,i)=>{if(i%2)return seg;const out=[];let run=[];
+   const flush=()=>{if(run.length)out.push(window.ddMath.disp(run.join(' ')));run=[]};
+   for(const p of seg.split(/(?<=[.;])\s+(?=\S)/)){const r=MF.line(p);if(r===p)run.push(p);else{flush();out.push(r)}}flush();return out.join(' ')}).join('')}};

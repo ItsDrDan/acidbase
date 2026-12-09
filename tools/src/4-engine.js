@@ -69,11 +69,11 @@ function next(){stopLabs();state.lab=null;
  let h=(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'');
  if(q.task)h+=`<div class="task" id="taskBox" role="status" aria-live="polite"><span>👉 ${q.task.say}</span></div>`;
  if(q.lab)h+='<div id="labHere"></div>';
- h+=`<p class="prompt">${q.prompt}</p>`;
- if(q.html)h+=`<div class="qbox">${q.html}</div>`;
+ h+=`<p class="prompt">${MF.ts(q.prompt)}</p>`;
+ if(q.html)h+=`<div class="qbox">${MF.ts(q.html)}</div>`;
  if(q.type==='label')h+=lbHTML(q);
  else if(q.type==='num')h+=numHTML(q);
- else h+=`<div class="options">${q.options.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-i="${i}"><span class="L" aria-hidden="true">${i+1}</span><span>${o}</span></button>`).join('')}</div>`;
+ else h+=`<div class="options">${q.options.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-i="${i}"><span class="L" aria-hidden="true">${i+1}</span><span>${MF.ts(o)}</span></button>`).join('')}</div>`;
  $('qArea').innerHTML=h;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=false);
  if(q.lab){$('labHere').appendChild(labHost);mountLab(q.lab)}
  state.taskOk=!q.task;if(q.task){$('checkBtn').disabled=true;if(q.type==='num'&&$('numIn')){$('numIn').disabled=true;$('numIn').placeholder='Do the lab step first'}}
@@ -86,16 +86,16 @@ function numHTML(q){const log=q.kind==='log';return `<div class="numrow"><label 
 function wireIns(){$('qArea').querySelectorAll('[data-ins]').forEach(b=>{if(b.dataset.w)return;b.dataset.w=1;const keep=e=>e.preventDefault();b.addEventListener('pointerdown',keep);b.addEventListener('mousedown',keep);
   b.onclick=()=>{const n=$('numIn');if(!n||n.readOnly||n.disabled)return;n.value+=b.dataset.ins;n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(e){}}})}
 const ansText=q=>q.type==='num'?(q.kind==='log'?q.answer.toFixed(q.dp):nf(q.answer,q.sf)+(q.unit?' '+q.unit:'')):q.type==='label'?q.rows.map(x=>`${x.f} = ${ROLE_LONG[x.want]}`).join(', '):q.answer;
-function whyList(q){const others=q.options.filter(o=>o!==q.answer&&q.whys[o]);return others.length?`<ul class="why">${others.map(o=>`<li>❌ <b>${o}</b>: ${q.whys[o]}</li>`).join('')}</ul>`:''}
+function whyList(q){const others=q.options.filter(o=>o!==q.answer&&q.whys[o]);return others.length?`<ul class="why">${others.map(o=>`<li>❌ <b>${MF.ts(o)}</b>: ${MF.ts(q.whys[o])}</li>`).join('')}</ul>`:''}
 function finish(revealed,quizWrong){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);const q=state.q;if($('numIn'))$('numIn').readOnly=true;
  if(state.mode==='quiz'&&state.quiz&&q.qi===state.quiz.i&&state.quiz.res.length===state.quiz.i)state.quiz.res.push({topic:q.topic,ok:!revealed&&!quizWrong});
  if(state.mode==='quiz'){const last=state.quiz.i+1>=state.quiz.plan.length;$('newBtn').textContent=last?'See my results →':'Next question →'}
  if(q.type==='label'){blShow();$('lb').classList.add('locked');if(revealed||quizWrong){q.rows.forEach((x,i)=>q.st[i]=x.want);lbSync(q)}$('lb').querySelectorAll('.lbrow').forEach(r=>{r.classList.remove('bad');r.classList.add('ok')})}
- const ansTxt=ansText(q),more=q.type==='mc'?whyList(q):'';
+ const ansTxt=MF.ts(ansText(q)),why=MF.disp(q.why),more=q.type==='mc'?whyList(q):'';
  $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
- if(quizWrong){state.streak=0;log(false);stats();fb('bad',`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${q.why}${more}`);showAfter(q);return}
- if(revealed){state.assist++;state.streak=0;log(false,'shown');fb('good',`👀 <b>${ansTxt}</b><br>${q.why}${more}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
- else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+q.why+more);award(false)}stats();showAfter(q);
+ if(quizWrong){state.streak=0;log(false);stats();fb('bad',`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${why}${more}`);showAfter(q);return}
+ if(revealed){state.assist++;state.streak=0;log(false,'shown');fb('good',`👀 <b>${ansTxt}</b><br>${why}${more}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
+ else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+why+more);award(false)}stats();showAfter(q);
  const a=document.activeElement;if(!a||a===document.body||a.disabled)$('newBtn').focus({preventScroll:true})}
 function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','Type your answer first.');
  if(NUM.decimalComma(raw))return fb('bad','Use a period for decimals (type 1.5, not 1,5). Commas only for thousands, like 1,200.');
@@ -107,27 +107,27 @@ function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','
  else{const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012,target=Number(q.answer.toPrecision(q.sf));
   if(close(v,q.answer)||close(v,target)){if(NUM.sfCount(raw)!==q.sf)return qFmt(q),fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}}
  if(state.mode==='quiz')return finish(false,true);
- const slip=slipOf();state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?slip[1]+' ':''}<br>💡 ${q.hint}`)}
+ const slip=slipOf();state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?MF.ts(slip[1])+' ':''}<br>💡 ${MF.ts(q.hint)}`)}
 function checkLabel(q){const errs=lbErrors(q);if(errs.length&&q.st.every(t=>!t))return fb('bad','Tap a role for each species first.');
  if(q.st.some(t=>!t))return fb('bad','Choose a role for every species first.');
  const rows=$('lb').querySelectorAll('.lbrow');rows.forEach((r,i)=>{r.classList.toggle('bad',errs.some(([j])=>j===i));r.classList.toggle('ok',!errs.some(([j])=>j===i))});
  if(!errs.length)return finish(false);if(state.mode==='quiz')return finish(false,true);
- state.streak=0;log(false);stats();return fb('bad',`🔎 Almost. Fix the rows in red:<ul class="why">${errs.slice(0,2).map(([,m])=>`<li>${m}</li>`).join('')}</ul>💡 ${q.hint}`)}
+ state.streak=0;log(false);stats();return fb('bad',`🔎 Almost. Fix the rows in red:<ul class="why">${errs.slice(0,2).map(([,m])=>`<li>${m}</li>`).join('')}</ul>💡 ${MF.ts(q.hint)}`)}
 function check(){if(state.done)return;const q=state.q;if(!state.taskOk)return fb('bad','👉 Do the lab step in the gold box first, then answer.');
  if(q.type==='num')return checkNum(q);if(q.type==='label')return checkLabel(q);
  if(!state.sel)return fb('bad','Choose an answer first.');
  const i=q.options.indexOf(state.sel);
  if(state.sel!==q.answer&&state.mode==='quiz'){$('qArea').querySelector(`.opt[data-i="${i}"]`)?.classList.add('wrong');return finish(false,true)}
- if(state.sel!==q.answer){state.streak=0;log(false);stats();$('qArea').querySelector(`.opt[data-i="${i}"]`)?.classList.add('wrong');const w=q.whys[state.sel];state.sel=null;return fb('bad',`🔎 Not quite. ${w?w+' ':''}<br>💡 ${q.hint}`)}
+ if(state.sel!==q.answer){state.streak=0;log(false);stats();$('qArea').querySelector(`.opt[data-i="${i}"]`)?.classList.add('wrong');const w=q.whys[state.sel];state.sel=null;return fb('bad',`🔎 Not quite. ${w?MF.ts(w)+' ':''}<br>💡 ${MF.ts(q.hint)}`)}
  finish(false)}
-function hint(){if(state.done)return;$('hintBox').innerHTML='💡 '+state.q.hint+(VIDEO_FOR[state.q.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`:'');$('hintBox').className='hintbox on'}
+function hint(){if(state.done)return;$('hintBox').innerHTML='💡 '+MF.ts(state.q.hint)+(VIDEO_FOR[state.q.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`:'');$('hintBox').className='hintbox on'}
 const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function video(){const v=VIDEO_FOR[state.q?.video];const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:`https://www.youtube.com/embed/${FALLBACK_VIDEO}?rel=0`;
  $('vidCard').innerHTML=v?`<small>🎯 Matched to this topic</small><b>${esc(v[2])}</b>${v[1]?`<div class="tip">Starts at ${mmss(v[1])}</div>`:''}`:'<small>📺 The pH scale</small>';
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
 function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;$('videoPanel').scrollIntoView({behavior:'smooth',block:'center'})}
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
-$('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('');
+$('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${MF.ts(d)}</div></div>`).join('');
 /* Next puts the new question at the top of the screen; Check shows the feedback without pushing the question off the top (ddView: embed.js, also inside Canvas) */
 function toQ(){if(window.ddView)ddView.toQuestion($('practice'))}
 function checkShow(){check();if(window.ddView&&$('fb').innerHTML)ddView.reveal($('fb'),{keep:$('qArea').querySelector('.prompt')||$('practice')})}
