@@ -36,7 +36,7 @@ const sub=n=>n>1?String(n).replace(/\d/g,d=>SUBS[d]):'';
 const supN=n=>String(n).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c]);
 const chg=c=>c===0?'':(Math.abs(c)>1?supN(Math.abs(c)):'')+(c>0?'⁺':'⁻');
 const gcd=(a,b)=>b?gcd(b,a%b):a;
-/* a × 10ⁿ shown with s sig figs (always scientific; used for given concentrations) */
+/* a × 10ⁿ shown with s sig figs (always scientific). Given concentrations use nf() instead (number display rule: regular numbers unless ≥ 10⁵ or < 10⁻³, e.g. 0.025 M). */
 function sci(x,s=2){if(x===0)return '0';const [m,p]=x.toExponential(s-1).split('e');return m+' × 10'+supN(Number(p))}
 /* multiple choice: choices = [[text, isRight, why]] */
 function mc(o){const ch=o.choices;const q=Object.assign({type:'mc'},o);q.options=o.keepOrder?ch.map(c=>c[0]):shuf(ch.map(c=>c[0]));q.answer=ch.find(c=>c[1])[0];q.whys={};ch.forEach(c=>q.whys[c[0]]=c[2]);q.why=o.why||ch.find(c=>c[1])[2];return q}
@@ -185,8 +185,10 @@ const MF={
   const m=body.match(/^([\s\S]*?, so )((?:pH|pOH|mol|M)\b[\s\S]*)$/);
   if(m){const u=m[2].replace(/<[^>]*>/g,'');if(MF.lead.test(u)&&!MF.prose.test(u)&&!/[,;]/.test(u))return m[1].replace(/ $/,'')+window.ddMath.eq(m[2])}
   return p},
+ /* split after each . or ; at the spaces that follow (the old split used a regex lookbehind, which iOS Safari < 16.4 cannot parse) */
+ cut(s){const out=[],re=/[.;]\s+(?=\S)/g;let last=0,m;while((m=re.exec(s))){out.push(s.slice(last,m.index+1));last=re.lastIndex}out.push(s.slice(last));return out},
  disp(s){if(!window.ddMath||!s)return s;
   const h=window.ddMath.ts(MF.pre(s)).replace(/(\d) × (?=10)/g,'$1 × ');
   return h.split(/(<br\s*\/?>|<ul[\s\S]*?<\/ul>|<div[\s\S]*?<\/div>|<table[\s\S]*?<\/table>)/).map((seg,i)=>{if(i%2)return seg;const out=[];let run=[];
    const flush=()=>{if(run.length)out.push(window.ddMath.disp(run.join(' ')));run=[]};
-   for(const p of seg.split(/(?<=[.;])\s+(?=\S)/)){const r=MF.line(p);if(r===p)run.push(p);else{flush();out.push(r)}}flush();return out.join(' ')}).join('')}};
+   for(const p of MF.cut(seg)){const r=MF.line(p);if(r===p)run.push(p);else{flush();out.push(r)}}flush();return out.join(' ')}).join('')}};

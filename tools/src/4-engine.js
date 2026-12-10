@@ -5,7 +5,7 @@ const REFERENCE=[
  ['Definitions','<table><tr><td></td><td><b>Acid</b></td><td><b>Base</b></td></tr><tr><td>Arrhenius</td><td>makes H⁺ in water</td><td>makes OH⁻ in water</td></tr><tr><td>Brønsted–Lowry</td><td>H⁺ donor</td><td>H⁺ acceptor</td></tr><tr><td>Taste, litmus</td><td>sour, red</td><td>bitter, blue</td></tr><tr><td>Phenolphthalein</td><td>colorless</td><td>pink</td></tr></table>'],
  ['Conjugate pairs','HA + B ⇌ A⁻ + BH⁺<br>Acid → conjugate base (one H⁺ less). Base → conjugate acid (one H⁺ more). A pair differs by exactly one H⁺.'],
  ['The pH four corners','pH = −log[H⁺] &nbsp;·&nbsp; [H⁺] = 10<sup>−pH</sup><br>pOH = −log[OH⁻] &nbsp;·&nbsp; [OH⁻] = 10<sup>−pOH</sup><br>pH + pOH = 14.00 &nbsp;·&nbsp; [H⁺][OH⁻] = 1.0 × 10⁻¹⁴<br>pH &lt; 7 acidic, 7 neutral, &gt; 7 basic. Decimal places in pH = sig figs in [H⁺].'],
- ['Neutralization and titration','Acid + base → salt + water (H⁺ + OH⁻ → H₂O). Metal + acid → salt + H₂(g).<br>Titration: mol base = M × L → mole ratio → mol acid → M = mol ÷ L. Endpoint = faint pink that stays.'],
+ ['Neutralization and titration','Acid + base → salt + water (H⁺ + OH⁻ → H₂O). Metal + acid → salt + H₂(g).<br>Titration: mol base = M × L (M = mol per 1000 mL) → mole ratio → mol acid → M = mol ÷ L. M₁V₁ = M₂V₂ is for dilutions only, never titrations. Endpoint = faint pink that stays.'],
  ['Buffers','Weak acid + its conjugate base (or weak base + conjugate acid). The base part grabs added H⁺; the acid part neutralizes added OH⁻. Blood: H₂CO₃ / HCO₃⁻, pH 7.35–7.45.']];
 let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}
 const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};

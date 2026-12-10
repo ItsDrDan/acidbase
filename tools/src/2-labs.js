@@ -57,7 +57,7 @@ const PHLab={el:null,onEvent:null,pH:7,ind:'uni',picked:null,seen:new Set(),
   host.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{this.ind=b.dataset.ind;host.querySelectorAll('[data-ind]').forEach(x=>x.setAttribute('aria-pressed',x===b));this.show();labFire(this,'ind')});
   this.show()},
  show(){const el=this.el,p=this.pH,h=10**-p,oh=KW/h;const set=(id,t)=>{const e=el.querySelector('#'+id);if(e.textContent!==t)e.textContent=t};
-  set('phO',p.toFixed(2));set('cpH',p.toFixed(2));set('cpOH',(14-p).toFixed(2));set('cH',sci(h,2)+' M');set('cOH',sci(oh,2)+' M');
+  set('phO',p.toFixed(2));set('cpH',p.toFixed(2));set('cpOH',(14-p).toFixed(2));set('cH',nf(h,2)+' M');set('cOH',nf(oh,2)+' M');
   const a=acidity(p);const st=el.querySelector('#phStat');st.className='status '+(a==='acidic'?'l':a==='basic'?'r':'eq');set('phStat',(a==='acidic'?'🍋 Acidic: [H⁺] > [OH⁻]':a==='basic'?'🧼 Basic: [OH⁻] > [H⁺]':'⚖️ Neutral: [H⁺] = [OH⁻]')+(this.picked?' · '+this.picked:''));
   const liq=el.querySelector('#phLiq'),strip=el.querySelector('#phStrip');
   if(this.ind==='uni'){liq.setAttribute('fill',universal(p));liq.setAttribute('opacity','.8');strip.style.display='none';set('phInd','Universal indicator: color changes all along the scale')}
