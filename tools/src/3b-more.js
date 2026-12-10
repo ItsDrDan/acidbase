@@ -82,8 +82,8 @@ function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.64],['Ba(OH)₂',171.
 /* EXP 12b: citric acid (triprotic) in soda by titration with NaOH */
 function citricQ(){const Vs=pick([10.0,20.0,25.0]),Cb=pick([0.0500,0.100]),Vb=rnd(400,2200)/100,mol=Cb*Vb/1000/3,M=mol/(Vs/1000);
  return {type:'num',kind:'conc',sf:3,unit:'M',topic:'tit',video:'titrRatio',prompt:`<span class="tagchip">🧪 EXP 12b</span> Citric acid in soda: ${Vs.toFixed(1)} mL of soda needs ${Vb.toFixed(2)} mL of ${Cb.toFixed(4)} M NaOH to reach the endpoint. What is the molarity of citric acid?`,
-  html:'<div class="rxn">H₃C₆H₅O₇ + 3 NaOH → Na₃C₆H₅O₇ + 3 H₂O</div>',answer:M,hint:'Citric acid gives 3 H⁺ each, so mol citric acid = mol NaOH ÷ 3. Then divide by the soda volume in liters.',
-  why:`mol NaOH = ${Cb.toFixed(4)} × ${(Vb/1000).toFixed(5)} L = ${nf(Cb*Vb/1000,3)} mol → ÷ 3 = ${nf(mol,3)} mol citric acid → ÷ ${(Vs/1000).toFixed(4)} L = <b>${nf(M,3)} M</b>.`,
+  html:'<div class="rxn">H₃C₆H₅O₇ + 3 NaOH → Na₃C₆H₅O₇ + 3 H₂O</div>',answer:M,hint:titChainHint(Vb.toFixed(2),Cb.toFixed(4),'NaOH','citric acid',1,3,(Vs/1000).toFixed(4)).replace('Write the mole ratio','Citric acid gives 3 H⁺ each. Write the mole ratio'),
+  why:titChainWhy({vb:Vb.toFixed(2),cb:Cb.toFixed(4),bf:'NaOH',af:'citric acid',ra:1,rb:3,mol,va:(Vs/1000).toFixed(4),ans:M}),
   slips:[[M*3,'Citric acid is triprotic: divide the moles of NaOH by 3.'],[M*1000,'Convert mL to L before dividing, or write the molarity as mol per 1000 mL.'],[M*9,'Divide by 3 once (1 citric acid : 3 NaOH).']]}}
 function prelabQ(){return pick([cabbageColorQ,cabbageColorQ,cabbageMatchQ,cabbageMatchQ,massPHQ,excessPHQ])()}
 
@@ -154,15 +154,17 @@ function prac12aMassQ(){if(Math.random()<0.5){const g=prnd(0.8,3.5,2),V=pick([0.
 function prac12bStandardizeQ(){const Vs=prnd(18,42,2),M=prnd(0.09,0.12,4),m=Number((M*Vs/1000/2*126.06).toFixed(4)),mol=m/126.06,Mx=mol*2/(Vs/1000);
  return {type:'num',kind:'conc',sf:4,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}<b>${m.toFixed(4)} g</b> of oxalic acid dihydrate needed <b>${Vs.toFixed(2)} mL</b> of NaOH to reach the endpoint. What is the molarity of the NaOH?`,
   html:'<div class="rxn">H₂C₂O₄·2H₂O(aq) + 2 NaOH(aq) → Na₂C₂O₄(aq) + 4 H₂O(l)</div><div class="givens"><span>H₂C₂O₄·2H₂O = 126.06 g/mol</span></div>',answer:Mx,
-  hint:'g acid → mol acid → mol NaOH (× 2) → ÷ L NaOH.',
-  why:`${m.toFixed(4)} ÷ 126.06 = ${nf(mol,5)} mol × 2 = ${nf(mol*2,5)} mol NaOH ÷ ${(Vs/1000).toFixed(5)} L = <b>${nf(Mx,4)} M</b>.`,
+  hint:`Mole map: ${DA.inline(`${m.toFixed(4)} g H₂C₂O₄·2H₂O`,[['1 mol H₂C₂O₄·2H₂O','126.06 g H₂C₂O₄·2H₂O'],['2 mol NaOH','1 mol H₂C₂O₄·2H₂O']],'mol NaOH')}. Then divide by the liters of NaOH (${(Vs/1000).toFixed(5)} L).`,
+  why:`Mole map: start with the grams of oxalic acid (the given with no denominator), go to moles with the molar mass, then use the mole ratio from the balanced equation, so the units cancel:`
+   +DA.line(`${m.toFixed(4)} g H₂C₂O₄·2H₂O`,[['1 mol H₂C₂O₄·2H₂O','126.06 g H₂C₂O₄·2H₂O'],['2 mol NaOH','1 mol H₂C₂O₄·2H₂O']],`${nf(mol*2,5)} mol NaOH`)
+   +`Then divide the moles by the liters of NaOH from the buret:`+DA.eq('[NaOH] =',DA.fr(`${nf(mol*2,5)} mol NaOH`,`${(Vs/1000).toFixed(5)} L`),`= <b>${nf(Mx,4)} M</b>`),
   slips:[[Mx/2,'Use the 1 : 2 ratio: each oxalic acid reacts with 2 NaOH.'],[Mx/1000,'Convert mL to L before dividing, or write the molarity as mol per 1000 mL.']]}}
 /* Exp 12b: citric acid in a 10.00 mL soda sample, from the buret readings */
 function prac12bCitricQ(){const Mb=prnd(0.09001,0.11499,5),Vi=prnd(0.5,4,2),Vf=Number((Vi+prnd(5,13,2)).toFixed(2)),Vb=Vf-Vi,sf=Math.min(4,NUM.sfCount(Vb.toFixed(2))),C=Mb*Vb/1000/3/0.01000;
  return {type:'num',kind:'conc',sf,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}A 10.00 mL soda sample was titrated with <b>${Mb.toFixed(5)} M NaOH</b>. The buret went from <b>${Vi.toFixed(2)} mL</b> to <b>${Vf.toFixed(2)} mL</b>. What is the molarity of citric acid in the soda?`,
   html:'<div class="rxn">H₃C₆H₅O₇(aq) + 3 NaOH(aq) → Na₃C₆H₅O₇(aq) + 3 H₂O(l)</div>',answer:C,
-  hint:'mol NaOH = M × L used (final − initial). mol citric acid = mol NaOH ÷ 3. Then ÷ 0.01000 L of soda.',
-  why:`NaOH used = ${Vf.toFixed(2)} − ${Vi.toFixed(2)} = ${Vb.toFixed(2)} mL. ${Mb.toFixed(5)} × ${(Vb/1000).toFixed(5)} L = ${nf(Mb*Vb/1000,5)} mol NaOH ÷ 3 = ${nf(Mb*Vb/3000,5)} mol citric acid ÷ 0.01000 L = <b>${nf(C,sf)} M</b>.`,
+  hint:'Volume dispensed = final − initial. '+titChainHint('',Mb.toFixed(5),'NaOH','citric acid',1,3,'0.01000').replace('Write the mole ratio','Citric acid gives 3 H⁺ each. Write the mole ratio'),
+  why:titChainWhy({pre:`NaOH used = final − initial = ${Vf.toFixed(2)} − ${Vi.toFixed(2)} = ${Vb.toFixed(2)} mL. `,vb:Vb.toFixed(2),cb:Mb.toFixed(5),bf:'NaOH',af:'citric acid',ra:1,rb:3,mol:Mb*Vb/3000,msf:5,va:'0.01000',ans:C,sf}),
   slips:[[C*3,'Each citric acid reacts with <b>3</b> NaOH, so divide mol NaOH by 3.'],[Mb*Vf/1000/3/0.01,'Use the volume used (final − initial), not the final reading.']]}}
 /* Exp 12b: titration technique and words (the practical's own choices and wrong-answer notes) */
 const P12B_TECH=[

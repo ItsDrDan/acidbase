@@ -55,6 +55,41 @@ BL_RX.forEach(rx=>{const h=s=>hCount(bodyOf(s)),A=rx.find(x=>x[1]==='A')[0],B=rx
  near(14+Math.log10((nOH-nH)/0.700),12.5,0.2,'EXP 12a 2c excess base pH');ok(cabName(1.5)==='Red'&&cabName(7)==='Violet'&&cabName(8.3)==='Blue'&&cabName(13)==='Yellow','cabbage names')}
 for(let i=0;i<3000;i++){const q=GEN.calc();if(q.kind==='log'){ok(q.answer>0&&q.answer<14.5,'calc pH range '+q.answer+' '+q.prompt.slice(0,60))}}
 for(const g of [conjQ,arrEqQ,bufPartQ,bufBloodQ])for(let i=0;i<300;i++){const q=g();if(g!==arrEqQ||/Arrhenius acid/.test(q.prompt))ok(q.after&&/blReveal/.test(q.after)&&!/undefined/.test(q.after),'after picture '+q.prompt.slice(0,50))}
+/* 3b) titrations the class way (v1.7): every worked answer is ONE dimensional-analysis chain. Multiply the chain that is shown
+   back out (start × each top ÷ each bottom), check that the units cancel step by step into the unit it claims, that the shown result
+   matches, and that the shown final answer equals the graded answer. Independent of how the generator computed the answer. */
+{const SN=/^([-\d.]+)(?:\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+))?\s*/,sup=e=>Number([...e].map(c=>c==='⁻'?'-':'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
+ const num=t=>{const m=t.replace(/<[^>]*>/g,'').trim().match(SN);return m?Number(m[1])*(m[2]?10**sup(m[2]):1):NaN},unit=t=>t.replace(/<[^>]*>/g,'').trim().replace(SN,'');
+ const frs=h=>[...h.matchAll(/<span class="dd-fr"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/span>/g)].map(m=>[m[1],m[2]]);
+ /* the parts of a centered line, split at its × and = signs, with each stacked fraction kept whole */
+ const nws=h=>{const F=[];const t=h.replace(/<span class="dd-fr"><span>[\s\S]*?<\/span><span>[\s\S]*?<\/span><\/span>/g,m=>'\u0003'+(F.push(m)-1)+'\u0003').replace(/<[^>]*>/g,'');
+  return t.split(/ (?=(?:× (?!10)|= )\S)/).map(x=>x.replace(/\u0003(\d+)\u0003/g,(m,i)=>F[i]))};
+ const close=(a,b,rel)=>Math.abs(a-b)<=Math.abs(b)*rel;
+ const TG={titLab:titLabQ,titCalc:titCalcQ,massTit:massTitQ,citric:citricQ,p12bStd:prac12bStandardizeQ,p12bCit:prac12bCitricQ};let chains=0;
+ global.document={querySelectorAll:()=>[]};
+ for(const [k,g] of Object.entries(TG))for(let i=0;i<3000;i++){const q=g();if(q.type!=='num'||q.topic!=='tit')continue;
+  if(q.onTask&&Math.random()<0.5)q.onTask({endV:Number((q.V+(Math.random()-0.5)*0.3).toFixed(2))});
+  const lines=[...q.why.matchAll(/<div class="dachain">([\s\S]*?)<\/div>/g)].map(m=>m[1]);ok(lines.length>=1,k+': no chain line');if(!lines.length)continue;
+  ok(!/M × L|÷ 2 =|÷ 3 =|× 2 =/.test(q.why+q.hint),k+': formula-style step left: '+q.why.replace(/<[^>]*>/g,'').slice(0,120));
+  ok(/dd-fr/.test(q.hint)&&/mol/.test(q.hint),k+': hint is not a chain');
+  /* line 1: start × fractions = result */
+  const p=nws(lines[0]),start=p[0],end=p[p.length-1].replace(/^= /,''),F=frs(lines[0]);chains++;
+  ok(F.length>=2&&p.length===F.length+2,k+': chain shape '+p.length+'/'+F.length);
+  let v=num(start),u=unit(start);
+  for(const [t,b] of F){const ub=unit(b),ut=unit(t),[bw,...bs]=ub.split(' '),[uw,...us]=u.split(' ');
+   ok(bw===uw&&(!bs.length||!us.length||bs.join(' ')===us.join(' ')),`${k}: units do not cancel: ${u} × …/${ub}`);
+   v=v*num(t)/num(b);u=ut.split(' ').length>1?ut:ut+(us.length?' '+us.join(' '):'')}
+  const endU=unit(end);ok(u===endU,`${k}: chain ends in ${u}, says ${endU}`);
+  const shown=num(end);ok(close(v,shown,0.006),`${k}: chain multiplies to ${v}, shows ${shown}`);
+  if(q.unit==='mL'){ok(close(shown,Number(q.answer.toPrecision(q.sf)),1e-9),k+': chain answer '+shown+' ≠ graded '+q.answer);ok(lines.length===1,k+': extra line')}
+  else{/* line 2: [X] = mol / L = answer */ok(lines.length===2,k+': need the mol ÷ L line');if(lines.length<2)continue;
+   const F2=frs(lines[1]);ok(F2.length===1&&close(num(F2[0][0]),shown,1e-9)&&unit(F2[0][1])==='L',k+': second line must divide the chain result by liters');
+   const m2=num(nws(lines[1]).pop().replace(/^= /,''));ok(close(num(F2[0][0])/num(F2[0][1]),m2,0.006),k+': mol ÷ L shows '+m2);
+   ok(close(m2,Number(q.answer.toPrecision(q.sf)),1e-9),`${k}: shown ${m2} ≠ graded ${q.answer}`)}}
+ /* Lecture 27 slides 17–19 exactly: 80.00 mL × (1 L/1000 mL) × (0.100 mol NaOH/1 L) × (1 mol HCl/1 mol NaOH) = 0.00800 mol HCl; 0.00800 ÷ 0.0200 L = 0.400 M */
+ {const w=titChainWhy({vb:'80.00',cb:'0.100',bf:'NaOH',af:'HCl',ra:1,rb:1,mol:0.00800,msf:3,va:'0.0200',ans:0.400}).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+  ok(/80\.00 mL NaOH × 1 L 1000 mL × 0\.100 mol NaOH 1 L NaOH × 1 mol HCl 1 mol NaOH = 0\.00800 mol HCl/.test(w)&&/\[HCl\] = 0\.00800 mol HCl 0\.0200 L = 0\.400 M/.test(w),'L27 slide chain text: '+w)}
+ console.log('titration chains multiplied back:',chains)}
 /* 4) titration lab */
 let overs=0,runs=0;
 for(const [af,r,Ka] of TIT_ACIDS)for(let i=0;i<400;i++){const nn=titNums(r),c={acidF:af,baseF:'NaOH',r,m:1,Ka,Ca:nn.Ca,Va:nn.Va,Cb:nn.Cb};TitLab.cfg=c;const Veq=TitLab.Veq();

@@ -192,3 +192,15 @@ const MF={
   return h.split(/(<br\s*\/?>|<ul[\s\S]*?<\/ul>|<div[\s\S]*?<\/div>|<table[\s\S]*?<\/table>)/).map((seg,i)=>{if(i%2)return seg;const out=[];let run=[];
    const flush=()=>{if(run.length)out.push(window.ddMath.disp(run.join(' ')));run=[]};
    for(const p of MF.cut(seg)){const r=MF.line(p);if(r===p)run.push(p);else{flush();out.push(r)}}flush();return out.join(' ')}).join('')}};
+/* Dr. Dan's ONE dimensional-analysis chain (Lecture 27 slides 17–19, YT Acid_Base_Titration_Stoichiometry, Ch 12 KEY Q13):
+   start with the given that has no denominator (mL from the buret, or grams), × conversion factors written as stacked fractions
+   so the units cancel, with the mole ratio as a labeled fraction ("You need to write that step down because your units need to cancel"),
+   = mol of the other chemical; then M = mol ÷ L. Display only: answers are computed separately and tools/check.js multiplies the chain back.
+   DA.fr: the shared stacked-fraction markup (same as ddMath.fr, so it also works before mathfmt loads).
+   DA.line(start,[[top,bottom],…],end): one centered chain line (wraps only before × and = on a phone). DA.eq(...parts): any other centered line.
+   DA.inline(start,[[top,bottom],…],end): the same chain inside a sentence (hints, reference card). */
+const DA={
+ fr:(a,b)=>`<span class="dd-fr"><span>${a}</span><span>${b}</span></span>`,
+ eq:(...p)=>`<div class="dachain"><span class="dd-eq">${p.map(x=>`<span class="dd-nw">${x}</span>`).join(' ')}</span></div>`,
+ line:(start,facs,end)=>DA.eq(start,...facs.map(f=>'× '+DA.fr(f[0],f[1])),'= '+end),
+ inline:(start,facs,end)=>start+facs.map(f=>' × '+DA.fr(f[0],f[1])).join('')+(end?' = '+end:'')};

@@ -76,6 +76,7 @@ details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
 .fb.good{border-left:7px solid #4fa36a;background:linear-gradient(90deg,#e6f6ea,#f4fbf6);padding:12px 14px}
 .fb.bad{border-left:7px solid #d9776f;background:linear-gradient(90deg,#fdecea,#fff7f6);padding:12px 14px}
 .fb ul.why{margin:8px 0 0;padding-left:20px;font-size:15px}.fb ul.why li{margin:3px 0}
+.dachain{margin:8px 0;text-align:center;max-width:100%;overflow-wrap:anywhere}.dachain .dd-eq{margin:0}/* the class's one dimensional-analysis chain (DA in 1-data.js) */
 .linkbtn{border:0;background:none;padding:0;color:#2f7fbf;font-weight:800;cursor:pointer;text-decoration:underline}
 /* labs */
 .lab{border:2px solid #d6e4ef;border-radius:18px;background:#fbfdff;padding:10px;margin:8px 0}
@@ -384,6 +385,18 @@ const MF={
   return h.split(/(<br\s*\/?>|<ul[\s\S]*?<\/ul>|<div[\s\S]*?<\/div>|<table[\s\S]*?<\/table>)/).map((seg,i)=>{if(i%2)return seg;const out=[];let run=[];
    const flush=()=>{if(run.length)out.push(window.ddMath.disp(run.join(' ')));run=[]};
    for(const p of MF.cut(seg)){const r=MF.line(p);if(r===p)run.push(p);else{flush();out.push(r)}}flush();return out.join(' ')}).join('')}};
+/* Dr. Dan's ONE dimensional-analysis chain (Lecture 27 slides 17–19, YT Acid_Base_Titration_Stoichiometry, Ch 12 KEY Q13):
+   start with the given that has no denominator (mL from the buret, or grams), × conversion factors written as stacked fractions
+   so the units cancel, with the mole ratio as a labeled fraction ("You need to write that step down because your units need to cancel"),
+   = mol of the other chemical; then M = mol ÷ L. Display only: answers are computed separately and tools/check.js multiplies the chain back.
+   DA.fr: the shared stacked-fraction markup (same as ddMath.fr, so it also works before mathfmt loads).
+   DA.line(start,[[top,bottom],…],end): one centered chain line (wraps only before × and = on a phone). DA.eq(...parts): any other centered line.
+   DA.inline(start,[[top,bottom],…],end): the same chain inside a sentence (hints, reference card). */
+const DA={
+ fr:(a,b)=>`<span class="dd-fr"><span>${a}</span><span>${b}</span></span>`,
+ eq:(...p)=>`<div class="dachain"><span class="dd-eq">${p.map(x=>`<span class="dd-nw">${x}</span>`).join(' ')}</span></div>`,
+ line:(start,facs,end)=>DA.eq(start,...facs.map(f=>'× '+DA.fr(f[0],f[1])),'= '+end),
+ inline:(start,facs,end)=>start+facs.map(f=>' × '+DA.fr(f[0],f[1])).join('')+(end?' = '+end:'')};
 
 </script>
 <script>
@@ -765,24 +778,36 @@ const TIT_ACIDS=[['HCl',1,null],['HNO₃',1,null],['H₂SO₄',2,null],['CH₃CO
 const TIT_EQ={'HCl':'HCl + NaOH → NaCl + H₂O','HNO₃':'HNO₃ + NaOH → NaNO₃ + H₂O','H₂SO₄':'H₂SO₄ + 2 NaOH → Na₂SO₄ + 2 H₂O','CH₃COOH':'CH₃COOH + NaOH → NaCH₃COO + H₂O'};
 function titNums(r){for(let k=0;k<50;k++){const Cb=pick([0.100,0.150,0.200]),Va=pick([20.0,25.0]),want=rnd(14,38),Ca=Number((want*Cb/(r*Va)).toPrecision(3)),Veq=r*Ca*Va/Cb;if(Ca>=0.03&&Ca<=0.5&&Veq>10&&Veq<44)return {Cb,Va,Ca,Veq}}return {Cb:0.100,Va:20.0,Ca:0.150,Veq:30*(3-r)/2}}
 function titAns(q,V){const c=q.cfg;return c.Cb*V/1000/c.r/(c.Va/1000)}
+/* Worked answer for "find the molarity of the flask chemical" the class way (Lecture 27 slides 17–19):
+   one chain from the buret mL to mol of the unknown, the mole ratio as a labeled fraction, then [unknown] = mol ÷ L.
+   o = {vb:'23.45' (mL of titrant), cb:'0.100', bf:'NaOH', af:'H₂SO₄', ra, rb (mole ratio ra mol af : rb mol bf), mol, va:'0.0200' (L of unknown), ans, sf, msf, pre} */
+function titChainWhy(o){const ms=nf(o.mol,o.msf||4)/* one extra digit in the middle, rounded only at the end */;
+ return `${o.pre||''}Mole map: start with the given that has no denominator, the ${o.vb} mL of ${o.bf}. Go to liters, use the molarity, then use the mole ratio from the balanced equation, so the units cancel:`
+  +DA.line(`${o.vb} mL ${o.bf}`,[['1 L','1000 mL'],[`${o.cb} mol ${o.bf}`,`1 L ${o.bf}`],[`${o.ra} mol ${o.af}`,`${o.rb} mol ${o.bf}`]],`${ms} mol ${o.af}`)
+  +`Then divide the moles by the liters of ${o.af}:`+DA.eq(`[${o.af}] =`,DA.fr(`${ms} mol ${o.af}`,`${o.va} L`),`= <b>${nf(o.ans,o.sf||3)} M</b>`)}
+/* the same chain as a hint, with the student's own numbers but no answer */
+const titChainHint=(vb,cb,bf,af,ra,rb,va)=>`Mole map: ${DA.inline(vb?`${vb} mL ${bf}`:`mL ${bf} used`,[['1 L','1000 mL'],[`${cb} mol ${bf}`,`1 L ${bf}`],[`${ra} mol ${af}`,`${rb} mol ${bf}`]],`mol ${af}`)}. Write the mole ratio as a fraction so mol ${bf} cancels. Then divide by the liters of ${af} (${va} L).`;
 function titLabQ(){const [af,r,Ka]=pick(TIT_ACIDS),n=titNums(r),cfg={acidF:af,baseF:'NaOH',r,m:1,Ka,Ca:n.Ca,Va:n.Va,Cb:n.Cb};const Vdef=Math.round(n.Veq*100)/100;
  const q={type:'num',kind:'conc',sf:3,unit:'M',topic:'tit',video:'titr',cfg,lab:{kind:'tit',cfg},task:{need:'endpoint',say:'Titrate: add NaOH until the flask turns <b>faint pink</b> and stays pink. Big steps first, then drops near the end.'},
   prompt:`What is the molarity of the ${af}? Titrate first, then use your buret reading.`,
   html:`<div class="rxn">${TIT_EQ[af]}</div><div class="givens"><span>${n.Va.toFixed(1)} mL ${af}</span><span>${n.Cb.toFixed(3)} M NaOH</span><span>NaOH used: <b class="titV">— titrate first</b></span></div>`,
-  hint:`mol NaOH = M × L (${n.Cb.toFixed(3)} M means ${n.Cb.toFixed(3)} mol per 1000 mL). Use the mole ratio (${r===2?'1 H₂SO₄ : 2 NaOH':'1 : 1'}), then divide by the acid volume in liters (${(n.Va/1000).toFixed(4)} L).`,V:Vdef};
- q.answer=titAns(q,Vdef);q.mkWhy=()=>{const V=q.V,mb=n.Cb*V/1000,ma=mb/r;q.why=`mol NaOH = ${n.Cb.toFixed(3)} M × ${(V/1000).toFixed(5)} L = ${nf(mb,3)} mol. ${r===2?`mol H₂SO₄ = ${nf(mb,3)} ÷ 2 = ${nf(ma,3)} mol.`:`1 : 1, so mol ${af} = ${nf(ma,3)} mol.`} M = ${nf(ma,3)} mol ÷ ${(n.Va/1000).toFixed(4)} L = <b>${nf(ma/(n.Va/1000),3)} M</b>.`;
-  q.slips=[[q.answer*r,r===2?'Use the mole ratio: 2 NaOH react with each H₂SO₄, so divide the moles of NaOH by 2.':''],[n.Cb*n.Va/V,'The volumes are switched: mol NaOH = M<sub>NaOH</sub> × V<sub>NaOH</sub>.'],[q.answer*1000,'Convert mL to L (÷ 1000) before finding moles, or write the molarity as mol per 1000 mL.'],[q.answer/1000,'Use the same volume units: divide moles by the acid volume in liters.']]};
+  hint:titChainHint('',n.Cb.toFixed(3),'NaOH',af,1,r,(n.Va/1000).toFixed(4)),V:Vdef};
+ q.answer=titAns(q,Vdef);q.mkWhy=()=>{const V=q.V,mb=n.Cb*V/1000,ma=mb/r;q.why=titChainWhy({vb:V.toFixed(2),cb:n.Cb.toFixed(3),bf:'NaOH',af,ra:1,rb:r,mol:ma,va:(n.Va/1000).toFixed(4),ans:ma/(n.Va/1000)});
+  q.slips=[[q.answer*r,r===2?'Use the mole ratio: 2 NaOH react with each H₂SO₄. Write it as a fraction, 1 mol H₂SO₄ over 2 mol NaOH, so mol NaOH cancels.':''],[n.Cb*n.Va/V,'The volumes are switched: start the chain with the mL of NaOH from the buret, and divide by the liters of acid at the end.'],[q.answer*1000,'Convert mL to L (÷ 1000) before finding moles, or write the molarity as mol per 1000 mL.'],[q.answer/1000,'Use the same volume units: divide moles by the acid volume in liters.']]};
  q.mkWhy();q.onTask=L=>{q.V=L.endV;q.answer=titAns(q,L.endV);q.mkWhy();document.querySelectorAll('.titV').forEach(e=>e.textContent=L.endV.toFixed(2)+' mL')};return q}
 const BIGB=[['NaOH',1],['KOH',1],['Ba(OH)₂',2],['Ca(OH)₂',2]];
 function titCalcQ(){const [af,r]=pick([['HCl',1],['HNO₃',1],['H₂SO₄',2],['HBr',1]]),[bf,m]=pick(BIGB.filter(b=>!(af==='H₂SO₄'&&b[1]===2))),Va=pick([10.0,20.0,25.0,50.0]),Cb=pick([0.100,0.150,0.200,0.250]),Vb=rnd(1200,4500)/100,Ca=Cb*Vb*m/(r*Va);
- const ratio=r===m?'1 : 1':r===2?`1 ${af} : 2 ${bf}`:`2 ${af} : 1 ${bf}`,eq=r===m?`${af} + ${bf} → salt + ${cf(r)}H₂O`:r===2?`${af} + 2 ${bf} → salt + 2 H₂O`:`2 ${af} + ${bf} → salt + 2 H₂O`;
+ const ratio=r===m?'1 : 1':r===2?`1 ${af} : 2 ${bf}`:`2 ${af} : 1 ${bf}`,ca=r===m?1:m,cb=r===m?1:r/* balanced coefficients: ca acid : cb base */,eq=r===m?`${af} + ${bf} → salt + ${cf(r)}H₂O`:r===2?`${af} + 2 ${bf} → salt + 2 H₂O`:`2 ${af} + ${bf} → salt + 2 H₂O`;
  if(Math.random()<0.2)return massTitQ();if(Math.random()<0.65)return {type:'num',kind:'conc',sf:3,unit:'M',topic:'tit',video:'titrRatio',html:`<div class="rxn">${eq}</div>`,prompt:`In a titration, ${Vb.toFixed(2)} mL of ${Cb.toFixed(3)} M ${bf} completely neutralizes ${Va.toFixed(1)} mL of ${af}. What is the molarity of the ${af}?`,answer:Ca,
-  hint:`mol ${bf} = M × L (${Cb.toFixed(3)} M means ${Cb.toFixed(3)} mol per 1000 mL), then use the mole ratio ${ratio}, then divide by the acid volume in liters.`,why:`mol ${bf} = ${Cb.toFixed(3)} × ${(Vb/1000).toFixed(5)} L = ${nf(Cb*Vb/1000,3)} mol → mol ${af} = ${nf(Cb*Vb/1000*m/r,3)} mol (${ratio}) → M = ÷ ${(Va/1000).toFixed(4)} L = <b>${nf(Ca,3)} M</b>.`,
+  hint:titChainHint(Vb.toFixed(2),Cb.toFixed(3),bf,af,ca,cb,(Va/1000).toFixed(4)),why:titChainWhy({vb:Vb.toFixed(2),cb:Cb.toFixed(3),bf,af,ra:ca,rb:cb,mol:Cb*Vb/1000*m/r,va:(Va/1000).toFixed(4),ans:Ca}),
   slips:[[Cb*Vb/Va,r!==m?`Use the mole ratio ${ratio}. M₁V₁ = M₂V₂ is for dilutions. For a titration, go through moles and use the mole ratio.`:''],[Cb*Va/Vb,'The volumes are switched.'],[Ca*1000,'Convert mL to L before finding moles, or write the molarity as mol per 1000 mL.']].filter(s=>s[1])};
  const Ca2=Number((Ca).toPrecision(3)),V=r*Ca2*Va/(m*Cb);
  return {type:'num',kind:'conc',sf:3,unit:'mL',topic:'tit',video:'titr',html:`<div class="rxn">${eq}</div>`,prompt:`What volume of ${Cb.toFixed(3)} M ${bf} is needed to neutralize ${Va.toFixed(1)} mL of ${nf(Ca2,3)} M ${af}?`,answer:V,
-  hint:`mol ${af} = M × L, use the ratio ${ratio}, then L of base = mol ÷ M. Answer in mL. Shortcut: ${Cb.toFixed(3)} M means ${Cb.toFixed(3)} mol per 1000 mL, so × 1000 mL / ${Cb.toFixed(3)} mol gives mL directly.`,why:`mol ${af} = ${nf(Ca2,3)} × ${(Va/1000).toFixed(4)} L = ${nf(Ca2*Va/1000,3)} mol → mol ${bf} = ${nf(Ca2*Va/1000*r/m,3)} mol → V = ÷ ${Cb.toFixed(3)} M = ${nf(V/1000,3)} L = <b>${nf(V,3)} mL</b>. (Shortcut: ${Cb.toFixed(3)} M means ${Cb.toFixed(3)} mol per 1000 mL, so ${nf(Ca2*Va/1000*r/m,3)} mol × 1000 mL / ${Cb.toFixed(3)} mol = ${nf(V,3)} mL, with no trip through liters.)`,
-  slips:[[V/1000,'The answer is in mL: multiply liters by 1000.'],[Ca2*Va/Cb,r!==m?`Use the mole ratio ${ratio}.`:''],[Cb*Va/Ca2,'Flip it: V<sub>base</sub> = mol ÷ M<sub>base</sub>.']].filter(s=>s[1])}}
+  hint:`Mole map: ${DA.inline(`${Va.toFixed(1)} mL ${af}`,[[`${nf(Ca2,3)} mol ${af}`,`1000 mL ${af}`],[`${cb} mol ${bf}`,`${ca} mol ${af}`],[`1000 mL ${bf}`,`${Cb.toFixed(3)} mol ${bf}`]],`mL ${bf}`)}. Each molarity is written as mol per 1000 mL, so mL in and mL out: no trip through liters.`,
+  why:`Mole map: start with the given that has no denominator, the ${Va.toFixed(1)} mL of ${af}. Write each molarity as mol per 1000 mL (mL in, mL out, so there is no need to go to liters and back), and use the mole ratio from the balanced equation, so the units cancel:`
+   +DA.line(`${Va.toFixed(1)} mL ${af}`,[[`${nf(Ca2,3)} mol ${af}`,`1000 mL ${af}`],[`${cb} mol ${bf}`,`${ca} mol ${af}`],[`1000 mL ${bf}`,`${Cb.toFixed(3)} mol ${bf}`]],`<b>${nf(V,3)} mL ${bf}</b>`)
+   +`(Going through liters gives the same answer: ${nf(Ca2*Va/1000*r/m,3)} mol ${bf} needs ${nf(V/1000,3)} L = ${nf(V,3)} mL.)`,
+  slips:[[V/1000,'The answer is in mL. Write the molarity as mol per 1000 mL so the answer comes out in mL.'],[Ca2*Va/Cb,r!==m?`Use the mole ratio ${ratio}. Write it as a fraction from the balanced equation so mol ${af} cancels.`:''],[Cb*Va/Ca2,`Flip the molarity of ${bf} so mol cancels: × 1000 mL ${bf} over ${Cb.toFixed(3)} mol ${bf}.`]].filter(s=>s[1])}}
 function neutQ(){for(;;){const a=pick(['Cl','Br','NO3','ClO4','SO4']),c=pick(['Na','K','Li','Ca','Ba','Sr']),A=ANIONS[a],C=CATIONS[c],n=A[1],m=C[1],L=n*m/gcd(n,m),ca=L/n,cb=L/m,AF=acidF(A),BF=baseF(C),S=saltF(C,A);
  const lhs=`${cf(ca)}${AF} + ${cf(cb)}${BF}`,right=`${lhs} → ${S} + ${cf(L)}H₂O`,W=[];
  if(n!==m)W.push([`${lhs} → ${C[0]}${A[0]} + ${cf(L)}H₂O`,`Crisscross the charges: ${C[0]}${chg(m)} and ${A[0]}${chg(-n)} make ${S}, not ${C[0]}${A[0]}.`]);
@@ -853,9 +878,10 @@ function defsQ(){const [f,k]=pick(DEFS);
  return mc({topic:'arr',video:'arr',prompt:`Which acid–base definitions does <b>${f}</b> meet?`,hint:'Arrhenius: makes H⁺ or OH⁻ in water. Brønsted–Lowry: donates or accepts H⁺. Ionic with no H⁺/OH⁻ = salt; covalent with neither = molecular.',choices:[[DEF_TXT[k],true,W[k]],...others.map(o=>[DEF_TXT[o],false,wrongWhy[o]])]})}
 function massTitQ(){const [bf,MM]=pick([['Mg(OH)₂',58.33],['Ca(OH)₂',74.10]]),g=rnd(100,400)/100,M=pick([0.100,0.125,0.150,0.200,0.250]),mol=g/MM,V=mol*2/M*1000;
  return {type:'num',kind:'conc',sf:3,unit:'mL',topic:'tit',video:'titrRatio',html:`<div class="rxn">2 HCl + ${bf} → ${bf==='Mg(OH)₂'?'MgCl₂':'CaCl₂'} + 2 H₂O</div><div class="givens"><span>Molar mass ${bf} = ${MM.toFixed(2)} g/mol</span></div>`,
-  prompt:`What volume of ${M.toFixed(3)} M HCl neutralizes ${g.toFixed(2)} g of ${bf} (an antacid)?`,answer:V,hint:`grams → moles (÷ ${MM.toFixed(2)} g/mol) → mol HCl (× 2) → liters (÷ ${M.toFixed(3)} M) → mL. Shortcut: ${M.toFixed(3)} M means ${M.toFixed(3)} mol per 1000 mL, so × 1000 mL / ${M.toFixed(3)} mol gives mL directly.`,
-  why:`${g.toFixed(2)} g ÷ ${MM.toFixed(2)} g/mol = ${nf(mol,3)} mol ${bf} → × 2 = ${nf(2*mol,3)} mol HCl → ÷ ${M.toFixed(3)} M = ${nf(V/1000,3)} L = <b>${nf(V,3)} mL</b>. (Shortcut: ${nf(2*mol,3)} mol × 1000 mL / ${M.toFixed(3)} mol = ${nf(V,3)} mL.)`,
-  slips:[[V/2,'Use the mole ratio: each '+bf+' needs 2 HCl.'],[V/1000,'Convert liters to mL (× 1000).'],[g/M*1000,'Change grams to moles first, using the molar mass.']]}}
+  prompt:`What volume of ${M.toFixed(3)} M HCl neutralizes ${g.toFixed(2)} g of ${bf} (an antacid)?`,answer:V,hint:`Mole map: ${DA.inline(`${g.toFixed(2)} g ${bf}`,[[`1 mol ${bf}`,`${MM.toFixed(2)} g ${bf}`],['2 mol HCl',`1 mol ${bf}`],['1000 mL HCl',`${M.toFixed(3)} mol HCl`]],'mL HCl')}. Writing ${M.toFixed(3)} M as ${M.toFixed(3)} mol per 1000 mL gives mL directly.`,
+  why:`Mole map: start with the grams (the given with no denominator), go to moles with the molar mass, use the mole ratio from the balanced equation, then the molarity written as mol per 1000 mL, so the units cancel:`
+   +DA.line(`${g.toFixed(2)} g ${bf}`,[[`1 mol ${bf}`,`${MM.toFixed(2)} g ${bf}`],['2 mol HCl',`1 mol ${bf}`],['1000 mL HCl',`${M.toFixed(3)} mol HCl`]],`<b>${nf(V,3)} mL HCl</b>`),
+  slips:[[V/2,'Use the mole ratio: each '+bf+' needs 2 HCl. Write it as 2 mol HCl over 1 mol '+bf+'.'],[V/1000,'The answer is in mL. Write the molarity as mol per 1000 mL so the answer comes out in mL.'],[g/M*1000,'Change grams to moles first, using the molar mass.']]}}
 /* ---------- 🎯 Skill Check ---------- */
 const TOPICS={id:['Identifying acids and bases','id','props'],strong:['Strong vs. weak acids and bases','id','strength'],arr:['Arrhenius definitions','pairs','props'],conj:['Conjugate acid–base pairs','pairs','conj'],
  ind:['Indicators and the pH scale','ph','ph'],phc:['pH and pOH calculations','calc','ph'],conc:['[H⁺] and [OH⁻] calculations','calc','log'],neut:['Neutralization reactions','titrate','stoich'],tit:['Titration calculations','titrate','titr'],buf:['Buffers','buffer','buffer']};
@@ -961,8 +987,8 @@ function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.64],['Ba(OH)₂',171.
 /* EXP 12b: citric acid (triprotic) in soda by titration with NaOH */
 function citricQ(){const Vs=pick([10.0,20.0,25.0]),Cb=pick([0.0500,0.100]),Vb=rnd(400,2200)/100,mol=Cb*Vb/1000/3,M=mol/(Vs/1000);
  return {type:'num',kind:'conc',sf:3,unit:'M',topic:'tit',video:'titrRatio',prompt:`<span class="tagchip">🧪 EXP 12b</span> Citric acid in soda: ${Vs.toFixed(1)} mL of soda needs ${Vb.toFixed(2)} mL of ${Cb.toFixed(4)} M NaOH to reach the endpoint. What is the molarity of citric acid?`,
-  html:'<div class="rxn">H₃C₆H₅O₇ + 3 NaOH → Na₃C₆H₅O₇ + 3 H₂O</div>',answer:M,hint:'Citric acid gives 3 H⁺ each, so mol citric acid = mol NaOH ÷ 3. Then divide by the soda volume in liters.',
-  why:`mol NaOH = ${Cb.toFixed(4)} × ${(Vb/1000).toFixed(5)} L = ${nf(Cb*Vb/1000,3)} mol → ÷ 3 = ${nf(mol,3)} mol citric acid → ÷ ${(Vs/1000).toFixed(4)} L = <b>${nf(M,3)} M</b>.`,
+  html:'<div class="rxn">H₃C₆H₅O₇ + 3 NaOH → Na₃C₆H₅O₇ + 3 H₂O</div>',answer:M,hint:titChainHint(Vb.toFixed(2),Cb.toFixed(4),'NaOH','citric acid',1,3,(Vs/1000).toFixed(4)).replace('Write the mole ratio','Citric acid gives 3 H⁺ each. Write the mole ratio'),
+  why:titChainWhy({vb:Vb.toFixed(2),cb:Cb.toFixed(4),bf:'NaOH',af:'citric acid',ra:1,rb:3,mol,va:(Vs/1000).toFixed(4),ans:M}),
   slips:[[M*3,'Citric acid is triprotic: divide the moles of NaOH by 3.'],[M*1000,'Convert mL to L before dividing, or write the molarity as mol per 1000 mL.'],[M*9,'Divide by 3 once (1 citric acid : 3 NaOH).']]}}
 function prelabQ(){return pick([cabbageColorQ,cabbageColorQ,cabbageMatchQ,cabbageMatchQ,massPHQ,excessPHQ])()}
 
@@ -1033,15 +1059,17 @@ function prac12aMassQ(){if(Math.random()<0.5){const g=prnd(0.8,3.5,2),V=pick([0.
 function prac12bStandardizeQ(){const Vs=prnd(18,42,2),M=prnd(0.09,0.12,4),m=Number((M*Vs/1000/2*126.06).toFixed(4)),mol=m/126.06,Mx=mol*2/(Vs/1000);
  return {type:'num',kind:'conc',sf:4,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}<b>${m.toFixed(4)} g</b> of oxalic acid dihydrate needed <b>${Vs.toFixed(2)} mL</b> of NaOH to reach the endpoint. What is the molarity of the NaOH?`,
   html:'<div class="rxn">H₂C₂O₄·2H₂O(aq) + 2 NaOH(aq) → Na₂C₂O₄(aq) + 4 H₂O(l)</div><div class="givens"><span>H₂C₂O₄·2H₂O = 126.06 g/mol</span></div>',answer:Mx,
-  hint:'g acid → mol acid → mol NaOH (× 2) → ÷ L NaOH.',
-  why:`${m.toFixed(4)} ÷ 126.06 = ${nf(mol,5)} mol × 2 = ${nf(mol*2,5)} mol NaOH ÷ ${(Vs/1000).toFixed(5)} L = <b>${nf(Mx,4)} M</b>.`,
+  hint:`Mole map: ${DA.inline(`${m.toFixed(4)} g H₂C₂O₄·2H₂O`,[['1 mol H₂C₂O₄·2H₂O','126.06 g H₂C₂O₄·2H₂O'],['2 mol NaOH','1 mol H₂C₂O₄·2H₂O']],'mol NaOH')}. Then divide by the liters of NaOH (${(Vs/1000).toFixed(5)} L).`,
+  why:`Mole map: start with the grams of oxalic acid (the given with no denominator), go to moles with the molar mass, then use the mole ratio from the balanced equation, so the units cancel:`
+   +DA.line(`${m.toFixed(4)} g H₂C₂O₄·2H₂O`,[['1 mol H₂C₂O₄·2H₂O','126.06 g H₂C₂O₄·2H₂O'],['2 mol NaOH','1 mol H₂C₂O₄·2H₂O']],`${nf(mol*2,5)} mol NaOH`)
+   +`Then divide the moles by the liters of NaOH from the buret:`+DA.eq('[NaOH] =',DA.fr(`${nf(mol*2,5)} mol NaOH`,`${(Vs/1000).toFixed(5)} L`),`= <b>${nf(Mx,4)} M</b>`),
   slips:[[Mx/2,'Use the 1 : 2 ratio: each oxalic acid reacts with 2 NaOH.'],[Mx/1000,'Convert mL to L before dividing, or write the molarity as mol per 1000 mL.']]}}
 /* Exp 12b: citric acid in a 10.00 mL soda sample, from the buret readings */
 function prac12bCitricQ(){const Mb=prnd(0.09001,0.11499,5),Vi=prnd(0.5,4,2),Vf=Number((Vi+prnd(5,13,2)).toFixed(2)),Vb=Vf-Vi,sf=Math.min(4,NUM.sfCount(Vb.toFixed(2))),C=Mb*Vb/1000/3/0.01000;
  return {type:'num',kind:'conc',sf,unit:'M',topic:'tit',video:'titrRatio',prompt:`${PRAC('12b')}A 10.00 mL soda sample was titrated with <b>${Mb.toFixed(5)} M NaOH</b>. The buret went from <b>${Vi.toFixed(2)} mL</b> to <b>${Vf.toFixed(2)} mL</b>. What is the molarity of citric acid in the soda?`,
   html:'<div class="rxn">H₃C₆H₅O₇(aq) + 3 NaOH(aq) → Na₃C₆H₅O₇(aq) + 3 H₂O(l)</div>',answer:C,
-  hint:'mol NaOH = M × L used (final − initial). mol citric acid = mol NaOH ÷ 3. Then ÷ 0.01000 L of soda.',
-  why:`NaOH used = ${Vf.toFixed(2)} − ${Vi.toFixed(2)} = ${Vb.toFixed(2)} mL. ${Mb.toFixed(5)} × ${(Vb/1000).toFixed(5)} L = ${nf(Mb*Vb/1000,5)} mol NaOH ÷ 3 = ${nf(Mb*Vb/3000,5)} mol citric acid ÷ 0.01000 L = <b>${nf(C,sf)} M</b>.`,
+  hint:'Volume dispensed = final − initial. '+titChainHint('',Mb.toFixed(5),'NaOH','citric acid',1,3,'0.01000').replace('Write the mole ratio','Citric acid gives 3 H⁺ each. Write the mole ratio'),
+  why:titChainWhy({pre:`NaOH used = final − initial = ${Vf.toFixed(2)} − ${Vi.toFixed(2)} = ${Vb.toFixed(2)} mL. `,vb:Vb.toFixed(2),cb:Mb.toFixed(5),bf:'NaOH',af:'citric acid',ra:1,rb:3,mol:Mb*Vb/3000,msf:5,va:'0.01000',ans:C,sf}),
   slips:[[C*3,'Each citric acid reacts with <b>3</b> NaOH, so divide mol NaOH by 3.'],[Mb*Vf/1000/3/0.01,'Use the volume used (final − initial), not the final reading.']]}}
 /* Exp 12b: titration technique and words (the practical's own choices and wrong-answer notes) */
 const P12B_TECH=[
@@ -1103,7 +1131,7 @@ const REFERENCE=[
  ['Definitions','<table><tr><td></td><td><b>Acid</b></td><td><b>Base</b></td></tr><tr><td>Arrhenius</td><td>makes H⁺ in water</td><td>makes OH⁻ in water</td></tr><tr><td>Brønsted–Lowry</td><td>H⁺ donor</td><td>H⁺ acceptor</td></tr><tr><td>Taste, litmus</td><td>sour, red</td><td>bitter, blue</td></tr><tr><td>Phenolphthalein</td><td>colorless</td><td>pink</td></tr></table>'],
  ['Conjugate pairs','HA + B ⇌ A⁻ + BH⁺<br>Acid → conjugate base (one H⁺ less). Base → conjugate acid (one H⁺ more). A pair differs by exactly one H⁺.'],
  ['The pH four corners','pH = −log[H⁺] &nbsp;·&nbsp; [H⁺] = 10<sup>−pH</sup><br>pOH = −log[OH⁻] &nbsp;·&nbsp; [OH⁻] = 10<sup>−pOH</sup><br>pH + pOH = 14.00 &nbsp;·&nbsp; [H⁺][OH⁻] = 1.0 × 10⁻¹⁴<br>pH &lt; 7 acidic, 7 neutral, &gt; 7 basic. Decimal places in pH = sig figs in [H⁺].'],
- ['Neutralization and titration','Acid + base → salt + water (H⁺ + OH⁻ → H₂O). Metal + acid → salt + H₂(g).<br>Titration: mol base = M × L (M = mol per 1000 mL) → mole ratio → mol acid → M = mol ÷ L. M₁V₁ = M₂V₂ is for dilutions only, never titrations. Endpoint = faint pink that stays.'],
+ ['Neutralization and titration','Acid + base → salt + water (H⁺ + OH⁻ → H₂O). Metal + acid → salt + H₂(g).<br>Titration is one mole-map chain: '+DA.inline('mL base',[['1 L','1000 mL'],['mol base','1 L base'],['mol acid','mol base']],'mol acid')+', with the mole ratio from the balanced equation written as a fraction. Then [acid] = mol acid ÷ L acid. Or write the molarity as mol per 1000 mL. M₁V₁ = M₂V₂ is for dilutions only, never titrations. Endpoint = faint pink that stays.'],
  ['Buffers','Weak acid + its conjugate base (or weak base + conjugate acid). The base part grabs added H⁺; the acid part neutralizes added OH⁻. Blood: H₂CO₃ / HCO₃⁻, pH 7.35–7.45.']];
 let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}
 const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};
