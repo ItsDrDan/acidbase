@@ -114,11 +114,27 @@ function wireIns(){$('qArea').querySelectorAll('[data-ins]').forEach(b=>{if(b.da
   b.onclick=()=>{const n=$('numIn');if(!n||n.readOnly||n.disabled)return;n.value+=b.dataset.ins;n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(e){}}})}
 const ansText=q=>q.type==='num'?(q.kind==='log'?q.answer.toFixed(q.dp):nf(q.answer,q.sf)+(q.unit?' '+q.unit:'')):q.type==='label'?q.rows.map(x=>`${x.f} = ${ROLE_LONG[x.want]}`).join(', '):q.answer;
 function whyList(q){const others=q.options.filter(o=>o!==q.answer&&q.whys[o]);return others.length?`<ul class="why">${others.map(o=>`<li>❌ <b>${MF.ts(o)}</b>: ${MF.ts(q.whys[o])}</li>`).join('')}</ul>`:''}
+/* "📋 How we solve it in class" card (shared games/brand/methods.v1.js), picked from the question code (q.item), else its topic.
+   Shown only in the answer box (after Check, a Skill Check miss, or Show answer), never before. No card where his class teaches no method (red cabbage colors, lab technique, ABG). */
+const METHOD_BY_ITEM=[[/^id\.(classify|family)/,'acid.spot'],[/^id\./,'acid.strong'],[/^ph\.(cabbage|excessPH)/,''],[/^ph\.massPH/,'acid.massPH'],[/^ph\.(waterLab|concClass)/,'acid.kw'],[/^ph\.pOHLab/,'acid.pH'],[/^ph\./,'acid.indicators'],
+ [/^calc\.(Hfrom|HfrompOH)$/,'acid.invLog'],[/^calc\.OHfromH$/,'acid.kw'],[/^calc\.stomachBlood/,'acid.indicators'],[/^calc\./,'acid.pH'],
+ [/^pairs\.(arrEq|defs)/,'acid.defs'],[/^pairs\./,'acid.conj'],[/^tit\.massTit/,'acid.titrVolume'],[/^tit\.(neut|metal)/,'acid.reactions'],[/^tit\./,'acid.titration'],
+ [/^prac\.12a\.fromPH/,q=>q.kind==='log'?'acid.pH':'acid.invLog'],[/^prac\.12a\.toPH/,'acid.pH'],[/^prac\.12a\.(acid|base)Mass/,'acid.massPH'],[/^prac\.12a\./,''],
+ [/^prac\.12b\.technique/,''],[/^prac\.12b\./,'acid.titration'],[/^buf\.abg/,''],[/^buf\./,'acid.buffer']];
+const METHOD_BY_TOPIC={strong:'acid.strong',arr:'acid.defs',conj:'acid.conj',ind:'acid.indicators',phc:'acid.pH',conc:'acid.invLog',neut:'acid.reactions',tit:'acid.titration',buf:'acid.buffer'};
+function methodId(q){if(!q)return '';const it=String(q.item||'');
+ if(q.topic==='tit'&&q.unit==='mL')return 'acid.titrVolume';/* volume wanted: mL in, mL out */
+ if(it){for(const [re,id] of METHOD_BY_ITEM)if(re.test(it))return typeof id==='function'?id(q):id}
+ const t=q.topic||'id';/* the Acid or Base? properties bank has no topic of its own */
+ if(t==='id')return /COOH|amine|–NH|ester/.test(q.prompt)?'acid.spot':q.video==='strength'?'acid.strong':'acid.indicators';
+ if(t==='phc'&&q.video==='strength')return 'acid.kw';/* [H⁺] up → [OH⁻] down */
+ return METHOD_BY_TOPIC[t]||''}
+function methodCard(q){const id=methodId(q);return id&&window.ddMethod?ddMethod.html(id):''}
 function finish(revealed,quizWrong){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);/* one filled button at a time (button standard, 2026-12-08): the answer row hides and Next question → shows under the explanation */$('btnRow').classList.add('hidden');const q=state.q;if($('numIn'))$('numIn').readOnly=true;
  if(state.mode==='quiz'&&state.quiz&&q.qi===state.quiz.i&&state.quiz.res.length===state.quiz.i)state.quiz.res.push({topic:q.topic,ok:!revealed&&!quizWrong});
  if(state.mode==='quiz'){const last=state.quiz.i+1>=state.quiz.plan.length;$('newBtn').textContent=last?'See my results →':'Next question →'}
  if(q.type==='label'){blShow();$('lb').classList.add('locked');if(revealed||quizWrong){q.rows.forEach((x,i)=>q.st[i]=x.want);lbSync(q)}$('lb').querySelectorAll('.lbrow').forEach(r=>{r.classList.remove('bad');r.classList.add('ok')})}
- const ansTxt=MF.ts(ansText(q)),why=MF.disp(q.why),more=q.type==='mc'?whyList(q):'';
+ const ansTxt=MF.ts(ansText(q)),why=MF.disp(q.why),more=(q.type==='mc'?whyList(q):'')+methodCard(q);
  $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
  if(quizWrong){state.streak=0;log(false);stats();fb('bad',`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${why}${more}`);showAfter(q);return}
  if(revealed){state.assist++;state.streak=0;log(false,'shown');fb('good',`👀 <b>${ansTxt}</b><br>${why}${more}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
@@ -191,7 +207,7 @@ if(window.ddTour)ddTour.init({id:'acidbase',button:'#tourSlot',isNew:()=>!J.xp&&
  ['#newBtn','Want a different question? Tap <b>Skip ↻</b>. (Not in a Skill Check: answer each one.)'],
  ['#qArea','Your question is here. Read it, then pick or type your answer.'],
  ['#taskBox','In a lab, this box says <b>👉 what to do in the lab</b>. Do it first, then answer.'],
- ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point. After you check, <b>Next question →</b> shows up right under the explanation.'],
+ ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next question →</b> shows up right under the explanation.'],
  ['.dd-tips','<b>More tips</b>: lab steps, decimal places for pH, and typing 2.4E-5.'],
  ['#refPanel','<b>🧠 Reference</b>: strong acids and bases, the pH four corners, and buffers. Tap to open it.'],
  ['#journey','<b>🌟 Chemistry Journey</b>: your XP, level, and badges. Progress saves on this device.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
