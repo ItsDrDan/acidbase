@@ -24,7 +24,7 @@ details.howto>summary::-webkit-details-marker{display:none}
 details.howto>summary:after{content:"Tap to open ▾";font-size:13px;color:#fff;background:#4a6fc4;padding:5px 12px;border-radius:999px}
 details.howto[open]>summary:after{content:"Hide ▴";background:none;color:#4a6fc4}
 details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.modes>.dd-group{grid-column:1/-1;margin:6px 0 0}.modes>.dd-group:first-child{margin-top:0}#practice.quizmode #newBtn{display:none}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.modes .dd-group{grid-column:1/-1;margin:6px 0 0}.modes .mgroup:first-child>.dd-group{margin-top:0}#practice.quizmode #newBtn{display:none}
 .mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:52px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
 .mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
 .mode.on{outline:3px solid var(--ma);outline-offset:3px}
@@ -139,6 +139,22 @@ select.chip{padding-right:8px;max-width:100%}
  .chip{font-size:14px;padding:6px 9px}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.mode small{display:none}.mode{grid-template-columns:40px minmax(0,1fr);min-height:54px;min-width:0;padding:8px}.mode b{overflow-wrap:anywhere;font-size:15px}.mode .ic{width:40px;height:40px;font-size:20px}
  .phwrap,.titwrap{grid-template-columns:1fr}.phsvg{max-width:230px}.titsvg{max-width:170px}.seg button{padding:6px 8px;font-size:14px}.lbsp{min-width:100%}.cn b{font-size:16px}.bk svg{max-width:150px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Desktop layout (1100 px and wider). Phones and tablets are unchanged: .mgroup is display:contents there. */
+.mgroup{display:contents}
+@media(min-width:1100px){
+.modes{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:stretch}
+.modes>.mgroup{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 10px;flex:var(--n) 1 calc(var(--n)*180px);align-content:start;min-width:0}
+.modes .mgroup>.dd-group{margin:0}
+.main:has(#practice #labHere:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"card card card" "ref jour vid"}
+#practice:has(#labHere:not(:empty)){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:20px;align-items:start}
+#practice:has(#labHere:not(:empty))>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>.toprow{grid-column:1/-1;grid-row:1}
+#practice:has(#labHere:not(:empty))>#qArea{display:contents}
+#practice:has(#labHere:not(:empty))>#qArea>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>#qArea>#labHere{grid-column:1;grid-row:2/16;margin-top:0}
+#practice:has(#labHere:not(:empty)) .options{grid-template-columns:1fr}
+}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
