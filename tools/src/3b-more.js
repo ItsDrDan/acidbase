@@ -51,33 +51,44 @@ function stomachBloodQ(){const s=pick([1.5,1.8,2.0,2.2]),b=7.4,d=b-s,f=10**d;con
 
 /* ---------- 🧪 EXP 12a: red cabbage indicator ---------- */
 const LAB12='<span class="tagchip">🧪 EXP 12a pre-lab</span> ';
-const CAB_NAMES=[[2.5,'Red'],[4.5,'Pink'],[6.5,'Purple'],[7.5,'Violet'],[9.5,'Blue'],[11.5,'Green'],[15,'Yellow']];
+/* same scale as the lab practical's P12_CAB (Red 1–2, Pink 3–4, Purple 5–7, Blue 8, Blue-green 9–10, Green 11–12, Yellow 13–14) */
+const CAB_NAMES=[[2.5,'Red'],[4.5,'Pink'],[7.5,'Purple'],[8.5,'Blue'],[10.5,'Blue-green'],[12.5,'Green'],[15,'Yellow']];
 const cabName=p=>CAB_NAMES.find(([m])=>p<m)[1];
-function cabbageColorQ(){const h=pick(HOUSE.filter(x=>![2.5,4.5,6.5,7.5,9.5,11.5].some(m=>Math.abs(x[1]-m)<0.35))),right=cabName(h[1]);
- const names=['Red','Pink','Purple','Violet','Blue','Green','Yellow'],i=names.indexOf(right),others=shuf(names.filter(n=>n!==right)).slice(0,3);
- const why=n=>{const lo=[0,2.5,4.5,6.5,7.5,9.5,11.5][names.indexOf(n)],hi=[2.5,4.5,6.5,7.5,9.5,11.5,14][names.indexOf(n)];return `Red cabbage is ${n.toLowerCase()} around pH ${lo}–${hi}.`};
+function cabbageColorQ(){const h=pick(HOUSE.filter(x=>![2.5,4.5,7.5,8.5,10.5,12.5].some(m=>Math.abs(x[1]-m)<0.2))),right=cabName(h[1]);
+ const names=CAB_NAMES.map(c=>c[1]),i=names.indexOf(right),others=shuf(names.filter(n=>n!==right)).slice(0,3);
+ const why=n=>`Red cabbage is ${n.toLowerCase()} at pH ${['1–2','3–4','5–7','8','9–10','11–12','13–14'][names.indexOf(n)]}.`;
  return mc({topic:'ind',video:'ind',lab:{kind:'ph',cfg:{pH0:7,ind:'uni'}},task:{need:L=>L.picked===h[0]&&L.ind==='cab',say:`Pick <b>${h[2]} ${h[0]}</b>, then tap <b>Red cabbage</b>.`},
-  prompt:`${LAB12}What color does red cabbage juice turn in ${h[0].toLowerCase()}?`,hint:'Red cabbage goes red → pink → purple → violet → blue → green → yellow as pH rises.',
+  prompt:`${LAB12}What color does red cabbage juice turn in ${h[0].toLowerCase()}?`,hint:'Red cabbage goes red → pink → purple → blue → blue-green → green → yellow as pH rises.',
   choices:[[right,true,`${h[0]} is pH ${h[1].toFixed(2)}. ${why(right)}`],...others.map(n=>[n,false,`${why(n)} ${h[0]} is pH ${h[1].toFixed(2)}.`])]})}
 function cabbageMatchQ(){const p=rnd(4,24)/2,ps=[p,...shuf([2,3,4,5,6,7,8,9,10,11,12].filter(x=>Math.abs(x-p)>=1.5&&cabName(x)!==cabName(p))).slice(0,3)];const sw=x=>`<span class="cabsw" style="background:${cabbage(x)}"></span>`;
  return mc({topic:'ind',video:'ind',prompt:`${LAB12}A test tube with red cabbage juice looks like the tube on the left. Using the standards, estimate its pH to the nearest 0.5.`,
   html:`<div class="cabrow"><div class="cabtube" style="background:${cabbage(p)}" role="img" aria-label="Unknown tube, ${cabName(p).toLowerCase()} color"></div><div class="cabstd">${[2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${sw(x)}<small>${x}</small></span>`).join('')}</div></div>`,hint:'Find the standard with the closest color; if it is between two, use the half step.',
   choices:ps.map(x=>[x.toFixed(1),x===p,x===p?`The tube's ${cabName(p).toLowerCase()} color matches pH ${p.toFixed(1)} on the standards.`:`A pH ${x.toFixed(1)} tube would be ${cabName(x).toLowerCase()}, not ${cabName(p).toLowerCase()}.`])})}
 /* post-lab style: grams of strong acid or base in a solution → pH */
-const SA_MM={'HCl':36.46,'HNO₃':63.02,'HBr':80.91},SB_MM={NaOH:40.00,KOH:56.11,'Ca(OH)₂':74.10,'Sr(OH)₂':121.64,'Ba(OH)₂':171.35};
-function massPHQ(){const acid=Math.random()<0.5,f=pick(Object.keys(acid?SA_MM:SB_MM)),MM=(acid?SA_MM:SB_MM)[f],n=/\(OH\)₂/.test(f)?2:1,V=pick([0.250,0.500,0.750,1.00]),g=Number((rnd(100,600)/100).toFixed(2)),mol=g/MM,C=mol/V*n,a=acid?-Math.log10(C):14+Math.log10(C);
- return {type:'num',kind:'log',dp:3,topic:'phc',video:'stoich',prompt:`${LAB12}What is the pH of ${g.toFixed(2)} g ${f} dissolved in ${V.toFixed(3)} L of total solution?`,html:`<div class="givens"><span>Molar mass ${f} = ${MM.toFixed(2)} g/mol</span></div>`,answer:a,
-  hint:`grams → mol (÷ ${MM.toFixed(2)}) → M (÷ ${V.toFixed(3)} L) → ${acid?'[H⁺] (strong acid, 1 : 1)':`[OH⁻] (strong base${n===2?', × 2 OH⁻':''})`} → ${acid?'pH = −log[H⁺]':'pOH, then pH = 14.00 − pOH'}. Three sig figs → 3 decimal places.`,
-  why:`${g.toFixed(2)} g ÷ ${MM.toFixed(2)} g/mol = ${nf(mol,3)} mol ÷ ${V.toFixed(3)} L = ${nf(mol/V,3)} M ${f}. ${acid?`[H⁺] = ${nf(C,3)} M → pH = <b>${a.toFixed(3)}</b>.`:`[OH⁻] = ${n===2?'2 × ':''}${nf(mol/V,3)} = ${nf(C,3)} M → pOH = ${(14-a).toFixed(3)} → pH = <b>${a.toFixed(3)}</b>.`}`,
+const SA_MM={'HCl':36.46,'HNO₃':63.02,'HBr':80.91},SB_MM={NaOH:40.00,KOH:56.11,'Ca(OH)₂':74.10,'Sr(OH)₂':121.63,'Ba(OH)₂':171.35};
+function massPHQ(){const acid=Math.random()<0.5,f=pick(Object.keys(acid?SA_MM:SB_MM)),MM=(acid?SA_MM:SB_MM)[f],n=/\(OH\)₂/.test(f)?2:1,ca=f==='Ca(OH)₂',
+ /* Ca(OH)₂ dissolves only about 1.7 g per liter, so its items stay under 1.5 g in 1.00 L */
+ V=ca?1.00:pick([0.250,0.500,0.750,1.00]),g=ca?rnd(500,1500)/1000:Number((rnd(100,600)/100).toFixed(2)),gs=ca?g.toFixed(3):g.toFixed(2),mol=g/MM,C=mol/V*n,a=acid?-Math.log10(C):14+Math.log10(C);
+ /* a student who rounds each step to 3 sig figs lands here; accept it too */
+ const r3=x=>Number(x.toPrecision(3)),C3=r3(n*r3(r3(mol)/V)),alt=acid?-Math.log10(C3):14+Math.log10(C3);
+ return {type:'num',kind:'log',dp:3,topic:'phc',video:'stoich',prompt:`${LAB12}What is the pH of ${gs} g ${f} dissolved in ${V.toFixed(3)} L of total solution?`,html:`<div class="givens"><span>Molar mass ${f} = ${MM.toFixed(2)} g/mol</span></div>`,answer:a,alts:[alt],
+  hint:`grams → mol (÷ ${MM.toFixed(2)}) → M (÷ ${V.toFixed(3)} L) → ${acid?'[H⁺] (strong acid, 1 : 1)':`[OH⁻] (strong base${n===2?', × 2 OH⁻':''})`} → ${acid?'pH = −log[H⁺]':'pOH, then pH = 14.00 − pOH'}. Three sig figs → 3 decimal places. Keep an extra digit in the middle steps.`,
+  why:`${gs} g ÷ ${MM.toFixed(2)} g/mol = ${nf(mol,4)} mol ÷ ${V.toFixed(3)} L = ${nf(mol/V,4)} M ${f} (keep extra digits). ${acid?`[H⁺] = ${nf(C,4)} M → pH = <b>${a.toFixed(3)}</b>.`:`[OH⁻] = ${n===2?'2 × ':''}${nf(mol/V,4)} = ${nf(C,4)} M → pOH = ${(14-a).toFixed(3)} → pH = <b>${a.toFixed(3)}</b>.`}`,
   slips:[[acid?14+Math.log10(C):-Math.log10(C),acid?'An acid gives H⁺: pH = −log[H⁺] directly.':'That is the pOH. Finish with pH = 14.00 − pOH.'],...(n===2?[[14+Math.log10(C/2),`Each ${f} gives 2 OH⁻: double the molarity.`]]:[]),[acid?-Math.log10(g/V):14+Math.log10(g/V),'Change grams to moles first, using the molar mass.']]}}
-/* post-lab 2c style: HCl + Sr(OH)₂ (or Ba(OH)₂) mixed; find the pH from the excess */
-function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.64],['Ba(OH)₂',171.35],['Ca(OH)₂',74.10]]);let ga,gb,nH,nOH;
- for(let k=0;k<40;k++){ga=Number((rnd(100,300)/100).toFixed(2));gb=Number((rnd(150,600)/100).toFixed(2));nH=ga/36.46;nOH=2*gb/MMb;if(Math.abs(nH-nOH)/Math.max(nH,nOH)>0.15)break}
- const V=pick([0.500,0.700,1.00]),ex=Math.abs(nH-nOH)/V,acidLeft=nH>nOH,a=acidLeft?-Math.log10(ex):14+Math.log10(ex);
- return {type:'num',kind:'log',dp:3,topic:'neut',video:'stoich',prompt:`${LAB12}${ga.toFixed(2)} g HCl and ${gb.toFixed(2)} g ${bf} are mixed in ${V.toFixed(3)} L of total solution. What is the pH?`,
-  html:`<div class="rxn">2 HCl + ${bf} → ${bf.replace('(OH)₂','Cl₂')} + 2 H₂O</div><div class="givens"><span>HCl 36.46 g/mol</span><span>${bf} ${MMb.toFixed(2)} g/mol</span></div>`,answer:a,
-  hint:'Find mol H⁺ (from HCl) and mol OH⁻ (2 per base). They cancel 1 : 1; whichever is left over sets the pH. Divide the leftover by the total volume.',
-  why:`H⁺: ${ga.toFixed(2)} ÷ 36.46 = ${nf(nH,3)} mol. OH⁻: 2 × (${gb.toFixed(2)} ÷ ${MMb.toFixed(2)}) = ${nf(nOH,3)} mol. ${acidLeft?'H⁺':'OH⁻'} is in excess by ${nf(Math.abs(nH-nOH),3)} mol ÷ ${V.toFixed(3)} L = ${nf(ex,3)} M → ${acidLeft?`pH = <b>${a.toFixed(3)}</b>`:`pOH = ${(14-a).toFixed(3)}, pH = <b>${a.toFixed(3)}</b>`}.`,
+/* post-lab 2c style: HCl + Sr(OH)₂ (or Ba(OH)₂) mixed; find the pH from the excess.
+   The moles are good to 3 sig figs; the subtraction keeps only the shared decimal place, so the excess (and the pH's decimal places) can drop to 2 or 1. */
+function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.63],['Ba(OH)₂',171.35],['Ca(OH)₂',74.10]]),V=pick([0.500,0.700,1.00]);let ga,gb,nH,nOH;
+ for(let k=0;k<400;k++){ga=Number((rnd(100,300)/100).toFixed(2));gb=Number((rnd(150,600)/100).toFixed(2));nH=ga/36.46;nOH=2*gb/MMb;
+  /* leftover Ca(OH)₂ must stay dissolved (about 0.02 M at most) */
+  if(Math.abs(nH-nOH)/Math.max(nH,nOH)>0.15&&!(bf==='Ca(OH)₂'&&nOH>nH&&(nOH-nH)/2/V>0.02))break}
+ const ex=Math.abs(nH-nOH)/V,acidLeft=nH>nOH,a=acidLeft?-Math.log10(ex):14+Math.log10(ex);
+ const r3=x=>Number(x.toPrecision(3)),pos=x=>Math.floor(Math.log10(x))-2,h3=r3(nH),o3=r3(2*r3(gb/MMb)),dPos=Math.max(pos(h3),pos(o3)),
+  d3=Math.round(Math.abs(h3-o3)/10**dPos)*10**dPos,sf=Math.floor(Math.log10(d3)+1e-9)-dPos+1,dp=Math.min(3,Math.max(1,sf)),
+  e3=d3/V,alt=acidLeft?-Math.log10(e3):14+Math.log10(e3);
+ return {type:'num',kind:'log',dp,topic:'neut',video:'stoich',prompt:`${LAB12}${ga.toFixed(2)} g HCl and ${gb.toFixed(2)} g ${bf} are mixed in ${V.toFixed(3)} L of total solution. What is the pH?`,
+  html:`<div class="rxn">2 HCl + ${bf} → ${bf.replace('(OH)₂','Cl₂')} + 2 H₂O</div><div class="givens"><span>HCl 36.46 g/mol</span><span>${bf} ${MMb.toFixed(2)} g/mol</span></div>`,answer:a,alts:[alt],
+  hint:'Find mol H⁺ (from HCl) and mol OH⁻ (2 per base). They cancel 1 : 1; whichever is left over sets the pH. Divide the leftover by the total volume. A subtraction keeps the decimal place, not the sig figs, so the excess may have fewer sig figs.',
+  why:`H⁺: ${ga.toFixed(2)} ÷ 36.46 = ${nf(nH,4)} mol. OH⁻: 2 × (${gb.toFixed(2)} ÷ ${MMb.toFixed(2)}) = ${nf(nOH,4)} mol (keep extra digits). ${acidLeft?'H⁺':'OH⁻'} is in excess by ${nf(Math.abs(nH-nOH),4)} mol ÷ ${V.toFixed(3)} L = ${nf(ex,4)} M${dp<3?` (the subtraction leaves ${dp} sig fig${dp>1?'s':''}, so ${dp} decimal place${dp>1?'s':''} in the pH)`:''} → ${acidLeft?`pH = <b>${a.toFixed(dp)}</b>`:`pOH = ${(14-a).toFixed(dp)}, pH = <b>${a.toFixed(dp)}</b>`}.`,
   slips:[[acidLeft?-Math.log10(nH/V):14+Math.log10(nOH/V),'Subtract first: the H⁺ and OH⁻ neutralize each other, and only the excess sets the pH.'],[14-a,'Check which one is left over: an excess of acid gives a pH below 7, an excess of base above 7.']]}}
 /* EXP 12b: citric acid (triprotic) in soda by titration with NaOH */
 function citricQ(){const Vs=pick([10.0,20.0,25.0]),Cb=pick([0.0500,0.100]),Vb=rnd(400,2200)/100,mol=Cb*Vb/1000/3,M=mol/(Vs/1000);

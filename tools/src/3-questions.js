@@ -105,13 +105,13 @@ const CORNERS='<div class="mini4"><span>pH</span><span>⇄ 14.00 − ⇄</span><
 function calcQ(kind){kind=kind||pick(['pHH','pHH','pOHOH','Hfrom','HfrompOH','OHfromH','pOHfrompH','pHfromOH','sa','sb','sb']);const s=pick([2,2,3]);let q;
  const logQ=(o)=>Object.assign({type:'num',kind:'log',topic:'phc',video:'ph',html:CORNERS},o),concQ=(o)=>Object.assign({type:'num',kind:'conc',topic:'conc',video:'log',unit:'M',html:CORNERS},o);
  if(kind==='pHH'){const h=mant(s)*10**-rnd(2,12),a=pHof(h);q=logQ({prompt:`[H⁺] = ${nf(h,s)} M. What is the pH?`,answer:a,dp:s,hint:'pH = −log[H⁺]. Then round: decimal places in pH = sig figs in [H⁺].',
-  why:`pH = −log(${nf(h,s)}) = <b>${a.toFixed(s)}</b>. ${s} sig figs in [H⁺] → ${s} decimal places in pH. ${a<7?'Acidic':'Basic'}.`,slips:[[-a,'You dropped the minus sign: pH = <b>−</b>log[H⁺].'],[14-a,'That is the pOH. pH = −log[H⁺] directly.'],[-Math.log(h),'Use log (base 10), not ln.']]})}
+  why:`pH = −log(${nf(h,s)}) = <b>${a.toFixed(s)}</b>. ${s} sig figs in [H⁺] → ${s} decimal places in pH. ${Number(a.toFixed(s))===7?'Neutral':a<7?'Acidic':'Basic'}.`,slips:[[-a,'You dropped the minus sign: pH = <b>−</b>log[H⁺].'],[14-a,'That is the pOH. pH = −log[H⁺] directly.'],[-Math.log(h),'Use log (base 10), not ln.']]})}
  else if(kind==='pOHOH'){const o=mant(s)*10**-rnd(2,12),a=pHof(o);q=logQ({prompt:`[OH⁻] = ${nf(o,s)} M. What is the pOH?`,answer:a,dp:s,hint:'pOH = −log[OH⁻]. Decimal places = sig figs in [OH⁻].',
   why:`pOH = −log(${nf(o,s)}) = <b>${a.toFixed(s)}</b>.`,slips:[[-a,'You dropped the minus sign: pOH = <b>−</b>log[OH⁻].'],[14-a,'That is the pH. The question asks for pOH = −log[OH⁻].'],[-Math.log(o),'Use log (base 10), not ln.']]})}
  else if(kind==='Hfrom'){const p=rnd(100,1300)/100,a=10**-p;q=concQ({prompt:`A solution has pH = ${f2(p)}. What is [H⁺]?`,answer:a,sf:2,video:'inv',hint:'[H⁺] = 10<sup>−pH</sup>. Two decimal places in the pH → 2 sig figs in [H⁺].',
   why:`[H⁺] = 10<sup>−${f2(p)}</sup> = <b>${nf(a,2)} M</b>. 2 decimal places in pH → 2 sig figs.`,slips:[[10**p,'Use a <b>negative</b> exponent: [H⁺] = 10<sup>−pH</sup>.'],[10**-(14-p),'That is [OH⁻]. [H⁺] = 10<sup>−pH</sup>.'],[-Math.log10(p),'Use the inverse log (10ˣ), not log.']]})}
  else if(kind==='HfrompOH'){const po=rnd(100,1300)/100,a=10**-(14-po);q=concQ({prompt:`A solution has pOH = ${f2(po)}. What is [H₃O⁺]?`,answer:a,sf:2,video:'inv',hint:'Two steps: pH = 14.00 − pOH, then [H₃O⁺] = 10<sup>−pH</sup>.',
-  why:`pH = 14.00 − ${f2(po)} = ${f2(14-po)}; [H₃O⁺] = 10<sup>−${f2(14-po)}</sup> = <b>${nf(a,2)} M</b>. ${14-po<7?'Acidic':'Basic'}.`,slips:[[10**-po,'That is [OH⁻] (10<sup>−pOH</sup>). Find the pH first: pH = 14.00 − pOH.'],[10**(14-po),'Use a negative exponent: [H₃O⁺] = 10<sup>−pH</sup>.']]})}
+  why:`pH = 14.00 − ${f2(po)} = ${f2(14-po)}; [H₃O⁺] = 10<sup>−${f2(14-po)}</sup> = <b>${nf(a,2)} M</b>. ${Math.abs(14-po-7)<0.001?'Neutral':14-po<7?'Acidic':'Basic'}.`,slips:[[10**-po,'That is [OH⁻] (10<sup>−pOH</sup>). Find the pH first: pH = 14.00 − pOH.'],[10**(14-po),'Use a negative exponent: [H₃O⁺] = 10<sup>−pH</sup>.']]})}
  else if(kind==='OHfromH'){const h=mant(s)*10**-rnd(2,12),a=KW/h;q=concQ({prompt:`[H⁺] = ${nf(h,s)} M. What is [OH⁻]?`,answer:a,sf:s,hint:'[H⁺][OH⁻] = 1.0 × 10⁻¹⁴, so [OH⁻] = 1.0 × 10⁻¹⁴ ÷ [H⁺].',
   why:`[OH⁻] = 1.0 × 10⁻¹⁴ ÷ ${nf(h,s)} = <b>${nf(a,s)} M</b>.`,slips:[[KW*h,'Divide by [H⁺]; don\'t multiply.'],[h/KW,'Flip it: [OH⁻] = 1.0 × 10⁻¹⁴ ÷ [H⁺].'],[h,'That is [H⁺] again. Use K<sub>w</sub> to find [OH⁻].']]})}
  else if(kind==='pOHfrompH'){const p=rnd(100,1300)/100;q=logQ({prompt:`A solution has pH = ${f2(p)}. What is the pOH?`,answer:14-p,dp:2,hint:'pH + pOH = 14.00.',why:`pOH = 14.00 − ${f2(p)} = <b>${f2(14-p)}</b>.`,slips:[[p,'That is the pH. Subtract it from 14.00.'],[14+p,'Subtract, don\'t add: pOH = 14.00 − pH.']]})}
@@ -119,9 +119,9 @@ function calcQ(kind){kind=kind||pick(['pHH','pHH','pOHOH','Hfrom','HfrompOH','OH
   why:`pOH = −log(${nf(o,s)}) = ${poh.toFixed(s)}; pH = 14.00 − ${poh.toFixed(s)} = <b>${a.toFixed(s)}</b>.`,slips:[[poh,'That is the pOH. One more step: pH = 14.00 − pOH.'],[-poh,'Keep the minus sign in −log, then subtract from 14.00.']]})}
  else if(kind==='sa'){const ac=pick(['HCl','HBr','HI','HNO₃','HClO₄']),c=mant(s)*10**-rnd(1,4),a=pHof(c);q=logQ({topic:'phc',prompt:`What is the pH of ${nf(c,s)} M ${ac}(aq)?`,answer:a,dp:s,video:'strength',hint:`${ac} is a strong acid: it ionizes 100%, so [H⁺] = [${ac}].`,
   why:`${ac} is strong, so [H⁺] = ${nf(c,s)} M. pH = −log(${nf(c,s)}) = <b>${a.toFixed(s)}</b>.`,slips:[[14-a,'That is the pOH. For an acid, pH = −log[H⁺].'],[-a,'You dropped the minus sign.'],[14+Math.log10(c),'An acid gives H⁺, not OH⁻: pH = −log[H⁺].']]})}
- else{const b=pick(SUBST.filter(x=>x[1]==='SB')),n=/\(OH\)₂/.test(b[0])?2:1,c=mant(s)*10**-rnd(2,4),poh=pHof(n*c),a=14-poh;
-  q=logQ({topic:'phc',prompt:`What is the pH of ${nf(c,s)} M ${b[0]}(aq)?`,answer:a,dp:s,video:'stoich',hint:`${b[0]} is a strong base${n===2?' and each unit releases <b>2</b> OH⁻':''}. Find [OH⁻], then pOH, then pH = 14.00 − pOH.`,
-   why:`[OH⁻] = ${n===2?'2 × ':''}${nf(c,s)} = ${nf(n*c,s)} M; pOH = ${poh.toFixed(s)}; pH = 14.00 − ${poh.toFixed(s)} = <b>${a.toFixed(s)}</b>.`,
+ else{const b=pick(SUBST.filter(x=>x[1]==='SB')),n=/\(OH\)₂/.test(b[0])?2:1,c=mant(s)*10**-rnd(b[0]==='Ca(OH)₂'?3:2,4),poh=pHof(n*c),a=14-poh,ohR=Number((n*c).toPrecision(s)),alt=14-pHof(ohR);
+  q=logQ({topic:'phc',prompt:`What is the pH of ${nf(c,s)} M ${b[0]}(aq)?`,answer:a,alts:n===2?[alt]:[],dp:s,video:'stoich',hint:`${b[0]} is a strong base${n===2?' and each unit releases <b>2</b> OH⁻':''}. Find [OH⁻], then pOH, then pH = 14.00 − pOH.`,
+   why:`[OH⁻] = ${n===2?'2 × ':''}${nf(c,s)} = ${n===2?nf(n*c,s+1)+' M (keep the extra digit until the end)':nf(n*c,s)+' M'}; pOH = ${poh.toFixed(s)}; pH = 14.00 − ${poh.toFixed(s)} = <b>${a.toFixed(s)}</b>.`,
    slips:[[poh,'That is the pOH. Finish with pH = 14.00 − pOH.'],...(n===2?[[14+Math.log10(c),`Each ${b[0]} releases 2 OH⁻, so [OH⁻] = 2 × ${nf(c,s)} M.`]]:[]),[-Math.log10(c),'A base gives OH⁻, not H⁺: start with pOH = −log[OH⁻].']]})}
  q.item='calc.'+kind;return q}
 function bloodCalcQ(){const p=pick([7.20,7.25,7.30,7.32,7.48,7.50,7.55,7.60,7.38,7.42]),h=Number((10**-p).toPrecision(3)),pp=pHof(h),d=pp<7.35?'acidosis':pp>7.45?'alkalosis':'normal';
@@ -276,7 +276,7 @@ function bufferQ(){const r=Math.random();if(r<0.5)return pick([bufCompareQ,bufPa
 
 
 /* homework-style additions (Ch 12 worksheet topics, new numbers) */
-function ionConcQ(){const it=pick([['HCl',1,'SA'],['HNO₃',1,'SA'],['HBr',1,'SA'],['NaOH',1,'SB'],['KOH',1,'SB'],['Ca(OH)₂',2,'SB'],['Ba(OH)₂',2,'SB'],['HF',1,'WA'],['CH₃COOH',1,'WA'],['HNO₂',1,'WA']]),C=pick([0.10,0.50,1.5,2.0,3.0]),cs=C.toFixed(C<1?2:1),ion=it[2]==='SB'?'[OH⁻]':'[H₃O⁺]',f=x=>Number(x.toPrecision(2)).toFixed(C<1?2:1);
+function ionConcQ(){const it=pick([['HCl',1,'SA'],['HNO₃',1,'SA'],['HBr',1,'SA'],['NaOH',1,'SB'],['KOH',1,'SB'],['Ca(OH)₂',2,'SB'],['Ba(OH)₂',2,'SB'],['HF',1,'WA'],['CH₃COOH',1,'WA'],['HNO₂',1,'WA']]),C=it[0]==='Ca(OH)₂'?pick([0.010,0.015,0.020]):pick([0.10,0.50,1.5,2.0,3.0]),f=x=>nf(x,2),cs=f(C),ion=it[2]==='SB'?'[OH⁻]':'[H₃O⁺]';
  const one=`${cs} M`,two=`${f(2*C)} M`,less=`Less than ${cs} M`,more=`More than ${f(2*C)} M`;
  const right=it[2]==='WA'?less:it[1]===2?two:one,per=it[2]==='SB'?'OH⁻':'H₃O⁺';
  const why={[less]:it[2]==='WA'?`${it[0]} is a weak acid: only a small fraction ionizes, so ${ion} is much less than ${cs} M.`:`${it[0]} is strong: it ionizes 100%, so ${ion} is not less than ${cs} M.`,

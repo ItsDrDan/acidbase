@@ -52,7 +52,9 @@ BL_RX.forEach(rx=>{const h=s=>hCount(bodyOf(s)),A=rx.find(x=>x[1]==='A')[0],B=rx
  ok(h(A)-h(CB)===1&&chOf(A)-chOf(CB)===1,'BL acid→conj base '+A+'→'+CB);ok(h(CA)-h(B)===1&&chOf(CA)-chOf(B)===1,'BL base→conj acid '+B+'→'+CA)});
 /* v1.3 spot checks: lab manual post-lab 2a/2b/2c (1.82 g HCl, 4.56 g Sr(OH)2) and cabbage colors */
 {const nH=1.82/36.46,nOH=2*4.56/121.64;near(-Math.log10(nH/0.500),1.000,0.002,'EXP 12a 2a HCl pH');near(14+Math.log10(nOH/0.500),13.177,0.002,'EXP 12a 2b Sr(OH)2 pH');
- near(14+Math.log10((nOH-nH)/0.700),12.5,0.2,'EXP 12a 2c excess base pH');ok(cabName(1.5)==='Red'&&cabName(7)==='Violet'&&cabName(8.3)==='Blue'&&cabName(13)==='Yellow','cabbage names')}
+ near(14+Math.log10((nOH-nH)/0.700),12.5,0.2,'EXP 12a 2c excess base pH');ok(cabName(1.5)==='Red'&&cabName(7)==='Purple'&&cabName(8.3)==='Blue'&&cabName(9.5)==='Blue-green'&&cabName(12)==='Green'&&cabName(13)==='Yellow','cabbage names');
+ /* pH Lab names and the lab practical's scale (P12_CAB) agree at every whole pH */
+ P12_CAB.forEach(([,nm,rg])=>{const [lo,hi]=rg.split('–').map(Number);for(let x=lo;x<=(hi||lo);x++)ok(cabName(x)===nm,`cabbage pH ${x}: ${cabName(x)} vs practical ${nm}`)})}
 for(let i=0;i<3000;i++){const q=GEN.calc();if(q.kind==='log'){ok(q.answer>0&&q.answer<14.5,'calc pH range '+q.answer+' '+q.prompt.slice(0,60))}}
 for(const g of [conjQ,arrEqQ,bufPartQ,bufBloodQ])for(let i=0;i<300;i++){const q=g();if(g!==arrEqQ||/Arrhenius acid/.test(q.prompt))ok(q.after&&/blReveal/.test(q.after)&&!/undefined/.test(q.after),'after picture '+q.prompt.slice(0,50))}
 /* 3b) titrations the class way (v1.7): every worked answer is ONE dimensional-analysis chain. Multiply the chain that is shown

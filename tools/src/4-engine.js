@@ -74,7 +74,7 @@ function quizSummary(){const Q=state.quiz,n=Q.res.filter(r=>r.ok).length;Q.over=
   <h3 style="margin:14px 0 4px">Your study plan</h3>${plan?`<div class="plan">${plan}</div>`:'<p>Nothing to review: every topic was right. Try another Skill Check to be sure!</p>'}
   <button type="button" class="btn check dd-btn" id="againBtn" style="margin-top:14px">🎯 Start a new Skill Check</button></div>`;
  ['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);$('btnRow').classList.add('hidden');fb('','');$('newBtn').textContent='New Skill Check ↻';$('practice').classList.add('quizdone');$('modeTitle').textContent='Skill Check results';
- $('qArea').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{state.mode=TOPICS[b.dataset.go][1];ui.mode=state.mode;saveUI();buildModes();next();if(window.ddView)toQ();else $('practice').scrollIntoView({behavior:'smooth'})});
+ $('qArea').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{state.mode=TOPICS[b.dataset.go][1];ui.mode=state.mode;saveUI();buildModes();next();toQ()});
  $('qArea').querySelectorAll('[data-vid]').forEach(b=>b.onclick=()=>{state.q={video:TOPICS[b.dataset.vid][2]};video();openVideo()});
  $('againBtn').onclick=()=>{startQuiz();next();toQ()};$('againBtn').focus({preventScroll:true})}
 /* label builder (Brønsted–Lowry roles) */
@@ -146,10 +146,13 @@ function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','
  const v=NUM.parseValue(raw);if(!isFinite(v))return fb('bad','Type one number, like 4.62 or 2.4E-5.');
  const slipOf=()=>(q.slips||[]).find(([x,m])=>m&&isFinite(x)&&(q.kind==='log'?Math.abs(v-x)<=0.02&&Math.abs(x-q.answer)>0.02:Math.abs(v-x)<=Math.abs(x)*0.012&&Math.abs(x-q.answer)>Math.abs(q.answer)*0.012));
  if(q.kind==='log'){const d=dpCount(raw),err=Math.abs(v-q.answer);
-  if(err<=1.0001*10**-q.dp&&d===q.dp)return finish(false);
-  if(err<=0.06&&d!==q.dp)return qFmt(q),fb('bad',`✏️ Your math is right! Now give <b>${q.dp} decimal place${q.dp>1?'s':''}</b>: the concentration has ${q.dp} sig figs, and a log keeps that many decimal places.`)}
+  /* q.alts: the answer a student gets by rounding the shown middle steps; also right */
+  const near=t=>[q.answer,...(q.alts||[])].some(x=>Math.abs(t-x)<=t2(x)),t2=()=>1.0001*10**-q.dp;
+  if(near(v)&&d===q.dp)return finish(false);
+  /* right math, wrong number of decimal places: rounding the typed value to the right places (or the key to the typed places) agrees */
+  if(d!==q.dp&&(d>q.dp?near(Number(v.toFixed(q.dp))):[q.answer,...(q.alts||[])].some(x=>Math.abs(v-x)<=0.5001*10**-d+10**-q.dp)))return qFmt(q),fb('bad',`✏️ Your math is right! Now give <b>${q.dp} decimal place${q.dp>1?'s':''}</b>: the concentration has ${q.dp} sig figs, and a log keeps that many decimal places.`)}
  else{const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012,target=Number(q.answer.toPrecision(q.sf));
-  if(close(v,q.answer)||close(v,target)){if(NUM.sfCount(raw)!==q.sf)return qFmt(q),fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}}
+  if(close(v,q.answer)||close(v,target)||(q.alts||[]).some(x=>close(v,x))){if(NUM.sfCount(raw)!==q.sf)return qFmt(q),fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}}
  if(state.mode==='quiz')return finish(false,true);
  const slip=slipOf();state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?MF.ts(slip[1])+' ':''}<br>💡 ${MF.ts(q.hint)}`)}
 function checkLabel(q){const errs=lbErrors(q);if(errs.length&&q.st.every(t=>!t))return fb('bad','Tap a role for each species first.');
@@ -169,7 +172,7 @@ const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function video(){const v=VIDEO_FOR[state.q?.video];const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:`https://www.youtube.com/embed/${FALLBACK_VIDEO}?rel=0`;
  $('vidCard').innerHTML=v?`<small>🎯 Matched to this topic</small><b>${esc(v[2])}</b>${v[1]?`<div class="tip">Starts at ${mmss(v[1])}</div>`:''}`:'<small>📺 The pH scale</small>';
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
-function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;$('videoPanel').scrollIntoView({behavior:'smooth',block:'center'})}
+function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;if(window.ddView)ddView.reveal($('videoPanel'),{block:'center'})}
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
 $('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${MF.ts(d)}</div></div>`).join('');
 /* Next puts the new question at the top of the screen; Check shows the feedback without pushing the question off the top (ddView: embed.js, also inside Canvas) */
