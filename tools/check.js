@@ -32,6 +32,11 @@ for(const [k,g] of Object.entries(gens))for(let i=0;i<2500;i++){let q;try{q=g()}
 [['PROPS',PROPS],['PH_IDEAS',PH_IDEAS],['ARR_IDEAS',ARR_IDEAS],['TIT_IDEAS',TIT_IDEAS],['BUF_IDEAS',BUF_IDEAS]].forEach(([nm,L])=>L.forEach((it,i)=>ok(it.c.filter(c=>c[1]).length===1&&it.c.every(c=>c[2]),nm+' '+i+' right/why')));
 /* 2) the pH checker logic: correct dp passes, wrong dp flagged */
 for(let i=0;i<3000;i++){const q=calcQ();if(q.kind!=='log')continue;const sh=q.answer.toFixed(q.dp),v=Number(sh);ok(Math.abs(v-q.answer)<=1.0001*10**-q.dp&&dpCount(sh)===q.dp,'log accept '+sh)}
+/* 2b) excess reactant pH: Dr. Dan's subtraction rule (fewest decimal places). Digits counted here from the numbers in the prompt. */
+{const place=v=>{const r=Number(v.toPrecision(3));return Math.floor(Math.log10(r)+1e-9)-2};
+ for(let i=0;i<4000;i++){const q=excessPHQ(),t=(q.prompt+' '+q.html).replace(/<[^>]*>/g,''),m=t.match(/([\d.]+) g HCl and ([\d.]+) g .*? mixed in ([\d.]+) L/),mm=[...t.matchAll(/([\d.]+) g\/mol/g)].map(x=>+x[1]);
+  const a=+m[1]/mm[0],b=2*m[2]/mm[1],p=10**Math.max(place(a),place(b)),d=Math.round(Math.abs(a-b)/p),sf=String(d).length;ok(sf>=2&&q.dp===sf,`excess pH: ${q.dp} decimal places, the subtraction leaves ${sf}: ${t}`);
+  const x=d*p/m[3],r=Number((a>b?-Math.log10(x):14+Math.log10(x)).toFixed(sf));ok([q.answer,...q.alts].some(v=>Math.abs(r-v)<=1.0001*10**-sf),'excess pH: rule-rounded answer '+r+' not accepted: '+t)}}
 /* 3) slide examples */
 const near=(a,b,t,m)=>ok(Math.abs(a-b)<=t,m+`: got ${a}, want ${b}`);
 near(pHof(0.0050),2.30,0.005,'L26 s22 lemon pH');near(pHof(3.2e-11),10.49,0.005,'L26 s22 ammonia pH');near(pHof(4.0e-8),7.40,0.005,'L26 s22 blood pH');

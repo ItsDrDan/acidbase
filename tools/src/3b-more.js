@@ -76,17 +76,20 @@ function massPHQ(){const acid=Math.random()<0.5,f=pick(Object.keys(acid?SA_MM:SB
   why:`${gs} g ÷ ${MM.toFixed(2)} g/mol = ${nf(mol,4)} mol ÷ ${V.toFixed(3)} L = ${nf(mol/V,4)} M ${f} (keep extra digits). ${acid?`[H⁺] = ${nf(C,4)} M → pH = <b>${a.toFixed(3)}</b>.`:`[OH⁻] = ${n===2?'2 × ':''}${nf(mol/V,4)} = ${nf(C,4)} M → pOH = ${(14-a).toFixed(3)} → pH = <b>${a.toFixed(3)}</b>.`}`,
   slips:[[acid?14+Math.log10(C):-Math.log10(C),acid?'An acid gives H⁺: pH = −log[H⁺] directly.':'That is the pOH. Finish with pH = 14.00 − pOH.'],...(n===2?[[14+Math.log10(C/2),`Each ${f} gives 2 OH⁻: double the molarity.`]]:[]),[acid?-Math.log10(g/V):14+Math.log10(g/V),'Change grams to moles first, using the molar mass.']]}}
 /* post-lab 2c style: HCl + Sr(OH)₂ (or Ba(OH)₂) mixed; find the pH from the excess.
-   The moles are good to 3 sig figs; the subtraction keeps only the shared decimal place, so the excess (and the pH's decimal places) can drop to 2 or 1. */
-function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.63],['Ba(OH)₂',171.35],['Ca(OH)₂',74.10]]),V=pick([0.500,0.700,1.00]);let ga,gb,nH,nOH;
+   The moles are good to 3 sig figs; the subtraction keeps only the shared decimal place, so the excess (and the pH's decimal places) can drop to 2.
+   New numbers are picked when only 1 sig fig would be left, or when rounding the middle steps would change the count. */
+function excessPHQ(){const [bf,MMb]=pick([['Sr(OH)₂',121.63],['Ba(OH)₂',171.35],['Ca(OH)₂',74.10]]),V=pick([0.500,0.700,1.00]);let ga,gb,nH,nOH,sf;
+ const r3=x=>Number(x.toPrecision(3)),place=x=>Math.floor(Math.log10(r3(x))+1e-9)-2,
+  sfLeft=(a,b)=>{const p=10**Math.max(place(a),place(b)),d=Math.abs(a-b)/p,n=String(Math.round(d)).length;return d>=1&&String(Math.floor(d+1e-9)).length===n?n:0};
  for(let k=0;k<400;k++){ga=Number((rnd(100,300)/100).toFixed(2));gb=Number((rnd(150,600)/100).toFixed(2));nH=ga/36.46;nOH=2*gb/MMb;
   /* leftover Ca(OH)₂ must stay dissolved (about 0.02 M at most) */
+  sf=sfLeft(nH,nOH);if(sf<2||sfLeft(r3(nH),r3(2*r3(gb/MMb)))!==sf)continue;
   if(Math.abs(nH-nOH)/Math.max(nH,nOH)>0.15&&!(bf==='Ca(OH)₂'&&nOH>nH&&(nOH-nH)/2/V>0.02))break}
  const ex=Math.abs(nH-nOH)/V,acidLeft=nH>nOH,a=acidLeft?-Math.log10(ex):14+Math.log10(ex);
- const r3=x=>Number(x.toPrecision(3)),pos=x=>Math.floor(Math.log10(x))-2,h3=r3(nH),o3=r3(2*r3(gb/MMb)),dPos=Math.max(pos(h3),pos(o3)),
-  d3=Math.round(Math.abs(h3-o3)/10**dPos)*10**dPos,sf=Math.floor(Math.log10(d3)+1e-9)-dPos+1,dp=Math.min(3,Math.max(1,sf)),
-  e3=d3/V,alt=acidLeft?-Math.log10(e3):14+Math.log10(e3);
+ const h3=r3(nH),o3=r3(2*r3(gb/MMb)),dPos=Math.max(place(h3),place(o3)),d3=Math.round(Math.abs(h3-o3)/10**dPos)*10**dPos,dp=sf,
+  phX=mol=>acidLeft?-Math.log10(mol/V):14+Math.log10(mol/V),alts=[phX(d3),phX(Math.round(Math.abs(nH-nOH)/10**dPos)*10**dPos)];   /* rounding the moles, or only the moles left over, is fine too */
  return {type:'num',kind:'log',dp,topic:'neut',video:'stoich',prompt:`${LAB12}${ga.toFixed(2)} g HCl and ${gb.toFixed(2)} g ${bf} are mixed in ${V.toFixed(3)} L of total solution. What is the pH?`,
-  html:`<div class="rxn">2 HCl + ${bf} → ${bf.replace('(OH)₂','Cl₂')} + 2 H₂O</div><div class="givens"><span>HCl 36.46 g/mol</span><span>${bf} ${MMb.toFixed(2)} g/mol</span></div>`,answer:a,alts:[alt],
+  html:`<div class="rxn">2 HCl + ${bf} → ${bf.replace('(OH)₂','Cl₂')} + 2 H₂O</div><div class="givens"><span>HCl 36.46 g/mol</span><span>${bf} ${MMb.toFixed(2)} g/mol</span></div>`,answer:a,alts,
   hint:'Find mol H⁺ (from HCl) and mol OH⁻ (2 per base). They cancel 1 : 1; whichever is left over sets the pH. Divide the leftover by the total volume. A subtraction keeps the decimal place, not the sig figs, so the excess may have fewer sig figs.',
   why:`H⁺: ${ga.toFixed(2)} ÷ 36.46 = ${nf(nH,4)} mol. OH⁻: 2 × (${gb.toFixed(2)} ÷ ${MMb.toFixed(2)}) = ${nf(nOH,4)} mol (keep extra digits). ${acidLeft?'H⁺':'OH⁻'} is in excess by ${nf(Math.abs(nH-nOH),4)} mol ÷ ${V.toFixed(3)} L = ${nf(ex,4)} M${dp<3?` (the subtraction leaves ${dp} sig fig${dp>1?'s':''}, so ${dp} decimal place${dp>1?'s':''} in the pH)`:''} → ${acidLeft?`pH = <b>${a.toFixed(dp)}</b>`:`pOH = ${(14-a).toFixed(dp)}, pH = <b>${a.toFixed(dp)}</b>`}.`,
   slips:[[acidLeft?-Math.log10(nH/V):14+Math.log10(nOH/V),'Subtract first: the H⁺ and OH⁻ neutralize each other, and only the excess sets the pH.'],[14-a,'Check which one is left over: an excess of acid gives a pH below 7, an excess of base above 7.']]}}
