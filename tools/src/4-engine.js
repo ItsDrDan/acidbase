@@ -151,8 +151,8 @@ function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','
   if(near(v)&&d===q.dp)return finish(false);
   /* right math, wrong number of decimal places: rounding the typed value to the right places (or the key to the typed places) agrees */
   if(d!==q.dp&&(d>q.dp?near(Number(v.toFixed(q.dp))):[q.answer,...(q.alts||[])].some(x=>Math.abs(v-x)<=0.5001*10**-d+10**-q.dp)))return qFmt(q),fb('bad',`✏️ Your math is right! Now give <b>${q.dp} decimal place${q.dp>1?'s':''}</b>: the concentration has ${q.dp} sig figs, and a log keeps that many decimal places.`)}
- else{const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012,target=Number(q.answer.toPrecision(q.sf));
-  if(close(v,q.answer)||close(v,target)||(q.alts||[]).some(x=>close(v,x))){if(NUM.sfCount(raw)!==q.sf)return qFmt(q),fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}}
+ else{const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012,target=Number(q.answer.toPrecision(q.sf)),up=Number((q.answer*(1+1e-12)).toPrecision(q.sf));   /* up: an exact tie rounded half up (1.25 → 1.3) is right too */
+  if(close(v,q.answer)||close(v,target)||close(v,up)||(q.alts||[]).some(x=>close(v,x))){if(NUM.sfCount(raw)!==q.sf)return qFmt(q),fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}}
  if(state.mode==='quiz')return finish(false,true);
  const slip=slipOf();state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?MF.ts(slip[1])+' ':''}<br>💡 ${MF.ts(q.hint)}`)}
 function checkLabel(q){const errs=lbErrors(q);if(errs.length&&q.st.every(t=>!t))return fb('bad','Tap a role for each species first.');

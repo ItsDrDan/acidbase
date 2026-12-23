@@ -51,7 +51,7 @@ const NUM=(typeof window!=='undefined'&&window.ChemParse)||(()=>{const SU={'⁰'
  const sfCount=r=>{if(decimalComma(r))return 0;let t=base(r).replace(/,/g,'').replace(/(?:[×xX*·⋅]10\^?|[eE])[+-]?\d+$/,'').replace(/^[+-]/,'');if(!/^(?:\d+\.?\d*|\.\d+)$/.test(t))return 0;t=t.replace(/^0+(?=\d)/,'');if(/^0*\.?0*$/.test(t))return Math.max(1,(t.split('.')[1]||'').length);if(t.includes('.'))return t.replace('.','').replace(/^0+/,'').length;return t.replace(/0+$/,'').length};
  const fmt=(x,s)=>{if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(Number(x.toPrecision(s)))));if(e>=5||e<-3)return sci(x,s);const v=Number(x.toPrecision(s)),d=Math.max(0,s-1-e);let t=v.toFixed(d);if(d===0&&t.replace(/^-/,'').replace(/0+$/,'').length<s)t+='.';return t};
  return {normalize:norm,decimalComma,parseValue,sfCount,fmt}})();
-const nf=(x,s)=>NUM.fmt(x,s);
+const nf=(x,s)=>NUM.fmt(x*(1+1e-12),s);   /* the tiny nudge makes an exact tie round up (0.00625 → 0.0063) instead of following a floating-point error */
 /* decimal places the student typed (for pH answers) */
 const dpCount=raw=>{const t=String(raw).replace(/\s+/g,'').replace(/[eE].*$/,'');const m=t.match(/\.(\d*)/);return m?m[1].length:0};
 

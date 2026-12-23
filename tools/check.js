@@ -23,7 +23,7 @@ for(const [k,g] of Object.entries(gens))for(let i=0;i<2500;i++){let q;try{q=g()}
  if(q.task)ok(q.lab&&LABS[q.lab.kind],k+': task without lab');
  if(q.type==='num'){ok(isFinite(q.answer)&&q.answer>0,k+': bad answer '+q.answer+' '+q.prompt);
   if(q.kind==='log'){ok(q.dp>=1&&q.dp<=4,k+': dp '+q.dp);const sh=q.answer.toFixed(q.dp);ok(Math.abs(Number(sh)-q.answer)<=0.5001*10**-q.dp,k+' shown '+sh)}
-  else{const sh=nf(q.answer,q.sf);ok(NUM.sfCount(sh)===q.sf,`${k}: shown ${sh} has ${NUM.sfCount(sh)} sf, need ${q.sf}`);ok(Math.abs(NUM.parseValue(sh)-Number(q.answer.toPrecision(q.sf)))<=q.answer*1e-9,k+': shown '+sh+' != '+q.answer)}
+  else{const sh=nf(q.answer,q.sf);ok(NUM.sfCount(sh)===q.sf,`${k}: shown ${sh} has ${NUM.sfCount(sh)} sf, need ${q.sf}`);ok(Math.abs(NUM.parseValue(sh)-Number((q.answer*(1+1e-12)).toPrecision(q.sf)))<=q.answer*1e-9,k+': shown '+sh+' != '+q.answer)}
   /* a slip equal to the answer is ignored by the checker (slipOf requires a different value) */continue}
  if(q.type==='label'){const roles=q.rows.map(r=>r.want).sort().join();ok(roles==='A,B,CA,CB',k+': roles '+roles);continue}
  ok(q.options.includes(q.answer),k+': answer not in options '+q.prompt);ok(new Set(q.options).size===q.options.length,k+': duplicate options '+q.options.join(' | '));
@@ -83,11 +83,11 @@ for(const g of [conjQ,arrEqQ,bufPartQ,bufBloodQ])for(let i=0;i<300;i++){const q=
    v=v*num(t)/num(b);u=ut.split(' ').length>1?ut:ut+(us.length?' '+us.join(' '):'')}
   const endU=unit(end);ok(u===endU,`${k}: chain ends in ${u}, says ${endU}`);
   const shown=num(end);ok(close(v,shown,0.006),`${k}: chain multiplies to ${v}, shows ${shown}`);
-  if(q.unit==='mL'){ok(close(shown,Number(q.answer.toPrecision(q.sf)),1e-9),k+': chain answer '+shown+' ≠ graded '+q.answer);ok(lines.length===1,k+': extra line')}
+  if(q.unit==='mL'){ok(close(shown,Number((q.answer*(1+1e-12)).toPrecision(q.sf)),1e-9),k+': chain answer '+shown+' ≠ graded '+q.answer);ok(lines.length===1,k+': extra line')}
   else{/* line 2: [X] = mol / L = answer */ok(lines.length===2,k+': need the mol ÷ L line');if(lines.length<2)continue;
    const F2=frs(lines[1]);ok(F2.length===1&&close(num(F2[0][0]),shown,1e-9)&&unit(F2[0][1])==='L',k+': second line must divide the chain result by liters');
    const m2=num(nws(lines[1]).pop().replace(/^= /,''));ok(close(num(F2[0][0])/num(F2[0][1]),m2,0.006),k+': mol ÷ L shows '+m2);
-   ok(close(m2,Number(q.answer.toPrecision(q.sf)),1e-9),`${k}: shown ${m2} ≠ graded ${q.answer}`)}}
+   ok(close(m2,Number((q.answer*(1+1e-12)).toPrecision(q.sf)),1e-9),`${k}: shown ${m2} ≠ graded ${q.answer}`)}}
  /* Lecture 27 slides 17–19 exactly: 80.00 mL × (1 L/1000 mL) × (0.100 mol NaOH/1 L) × (1 mol HCl/1 mol NaOH) = 0.00800 mol HCl; 0.00800 ÷ 0.0200 L = 0.400 M */
  {const w=titChainWhy({vb:'80.00',cb:'0.100',bf:'NaOH',af:'HCl',ra:1,rb:1,mol:0.00800,msf:3,va:'0.0200',ans:0.400}).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
   ok(/80\.00 mL NaOH × 1 L 1000 mL × 0\.100 mol NaOH 1 L NaOH × 1 mol HCl 1 mol NaOH = 0\.00800 mol HCl/.test(w)&&/\[HCl\] = 0\.00800 mol HCl 0\.0200 L = 0\.400 M/.test(w),'L27 slide chain text: '+w)}
